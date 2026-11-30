@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Líneas OPS</title>
+<link data-keep rel="preconnect" href="https://fonts.googleapis.com">
+<link data-keep rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style data-keep>
+/*
+VOICE: hoja de reparto de un almacén: directa, de trabajo, números grandes.
+IDEA: el tablero de muelles de una nave: una tarjeta por línea, como un rótulo de muelle.
+PICTURE: el propio tablero de líneas con su barra de carga; arriba, los tres totales del día.
+COLOUR: blanco, tinta azul muy oscura, azul ruta #1d4e89 dominante, naranja etiqueta #e8590c solo para alertas y "llega mañana".
+TYPE: Barlow Condensed para rótulos y cifras, Barlow para texto. LAYOUT: cabecera con totales, panel de carga de datos, rejilla de tarjetas.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f9,#0e1520);--card:light-dark(#fff,#16202e);--ink:light-dark(#122033,#e6ecf4);--mute:light-dark(#5b6b80,#93a3b8);--line:light-dark(#dfe5ed,#273447);--blue:light-dark(#1d4e89,#5b9be0);--blue2:light-dark(#e6eef8,#1b2c42);--org:light-dark(#d9480f,#ff8a4c);--org2:light-dark(#fff1e8,#3a2416)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num,.cond{font-family:"Barlow Condensed",Barlow,sans-serif}
+.band{padding:20px max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--blue);color:#fff;padding-bottom:26px}
+:root[data-theme=dark] header.band{background:#13355d}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) header.band{background:#13355d}}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0;letter-spacing:.2px}
+.sub{opacity:.85;font-size:15px}
+.date{display:flex;align-items:center;gap:8px;font-size:15px}
+.date input{font:inherit;font-size:16px;border:0;border-radius:8px;padding:8px 10px;min-height:44px}
+.hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 28px;margin-top:18px;background:rgba(255,255,255,.1);border-radius:14px;padding:16px 18px}
+.hero span{font-size:16px;opacity:.9}
+.hero>div:first-child b{display:block;font-family:"Barlow Condensed",Barlow,sans-serif;font-size:clamp(64px,14vw,104px);line-height:.95}
+.parts{display:flex;align-items:flex-end;gap:14px;font-size:14px;opacity:.95}
+.parts b{display:block;font-family:"Barlow Condensed",Barlow,sans-serif;font-size:clamp(28px,6vw,38px);line-height:1}
+.parts .o b{color:#ffb38a}.plus{font-size:28px;opacity:.7;padding-bottom:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:-14px;position:relative}
+.panel h2{font-size:24px;margin:0 0 4px}
+.imp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:10px}
+.box{border:1px dashed var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.box h3{margin:0;font-size:16px;display:flex;justify-content:space-between;gap:8px}
+.box h3 small{color:var(--mute);font-weight:500}
+textarea{font:15px/1.4 ui-monospace,Menlo,monospace;width:100%;min-height:84px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink);resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btn{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+button.warn{background:var(--org);border-color:var(--org);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-within{outline:3px solid var(--org);outline-offset:2px}
+.btn input{display:none}
+.msg{font-size:14px;color:var(--mute)}
+.msg.err{color:var(--org)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin:22px 0 12px}
+.bar h2{font-size:26px;margin:0}
+.alert{background:var(--org2);border:1px solid var(--org);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.alert b{color:var(--org)}
+.alert .row{margin-top:8px}
+select,.inp{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card);color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.card{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.ch{background:var(--blue2);padding:12px 14px 10px}
+.ch .nm{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:28px;line-height:1;font-weight:700;color:var(--blue)}
+.ch .rs{font-size:14px;color:var(--mute);margin-top:2px}
+.tots{display:flex;gap:16px;margin-top:8px}
+.tots div{font-size:13px;color:var(--mute)}
+.tots b{display:block;font-family:"Barlow Condensed",Barlow,sans-serif;font-size:24px;line-height:1;color:var(--ink)}
+.tots .p b{font-size:40px;color:var(--blue)}
+.tots{align-items:flex-end}
+td.pv{font-weight:700}
+.tots .n b{color:var(--org)}
+.load{height:6px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden;display:flex}
+.load i{display:block;height:100%}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:12px;font-weight:600;color:var(--mute);text-align:right;padding:6px 6px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{padding-left:14px}th:last-child,td:last-child{padding-right:14px}
+th:first-child,td:first-child{text-align:left}
+td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+td.z{color:var(--mute)}
+td.nn{color:var(--org);font-weight:600}
+.ed{padding:10px 14px;display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line)}
+.lbl{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:8px}
+.nmi{font:700 24px "Barlow Condensed",Barlow,sans-serif;color:var(--blue)}
+.card.editing{outline:2px dashed var(--blue);outline-offset:-2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:20px;padding:2px 4px 2px 10px;font-size:14px}
+.chip button{min-height:30px;padding:0 8px;border:0;background:none;color:var(--org)}
+.save{position:sticky;bottom:12px;display:none;justify-content:center;margin-top:16px}
+.save.on{display:flex}
+.save div{background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.ov{position:fixed;inset:0;background:rgba(5,12,22,.6);display:flex;align-items:center;justify-content:center;padding:14px;z-index:9}
+.dlg{background:var(--card);border-radius:14px;padding:14px;max-width:560px;width:100%;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.dlg img{width:100%;height:auto;border-radius:8px;border:1px solid var(--line)}
+.foot{font-size:13px;color:var(--mute);padding-bottom:40px}
+@media(max-width:600px){.imp{grid-template-columns:1fr}.kpi{padding:10px}.kpi span{font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.load i{transition:width .4s ease}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div><h1>Líneas OPS</h1><div class="sub">CAINIAO - OPS · reparto por línea y responsable</div></div>
+    <label class="date">Datos del <input type="date" id="fecha"></label>
+  </div>
+  <div class="hero">
+    <div><span id="kDia">Previsión para mañana</span><b class="num" id="kT">0</b></div>
+    <div class="parts"><div><b class="num" id="kA">0</b>ya en almacén</div><div class="plus">+</div><div class="o"><b class="num" id="kN">0</b>llegan al almacén</div></div>
+  </div>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap">
+  <section class="panel">
+    <h2>Cargar datos del día</h2>
+    <div class="msg">Pega el texto o sube la captura. Lo que cargues sustituye a lo anterior de esa columna.</div>
+    <div class="imp">
+      <div class="box" data-k="alm">
+        <h3>Almacén <small>p. ej. 23001(37) 23002(22)</small></h3>
+        <textarea placeholder="Pega aquí: 23692(1) 23689(1) 23500(73)…"></textarea>
+        <div class="row">
+          <button class="pri" data-act="paste">Cargar texto</button>
+          <label class="btn img" hidden>Leer captura<input type="file" accept="image/*"></label>
+          <button data-act="clear">Vaciar</button>
+        </div>
+        <div class="msg" aria-live="polite"></div>
+      </div>
+      <div class="box" data-k="nue">
+        <h3>Llegan al almacén <small>tabla CP · cantidad</small></h3>
+        <textarea placeholder="Pega aquí la tabla: 23001  28&#10;23002  49…"></textarea>
+        <div class="row">
+          <button class="pri" data-act="paste">Cargar texto</button>
+          <label class="btn img" hidden>Leer captura<input type="file" accept="image/*"></label>
+          <button data-act="clear">Vaciar</button>
+        </div>
+        <div class="msg" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="bar">
+    <h2>Por línea</h2>
+    <div class="row">
+      <button id="img" class="pri">Generar imagen</button>
+      <button id="copy">Copiar resumen</button>
+      <button id="xls" hidden>Descargar Excel</button>
+      <button id="edit">Editar líneas</button>
+    </div>
+  </div>
+  <div id="alerts"></div>
+  <div class="grid" id="grid"></div>
+  <div class="row" id="addLine" hidden style="margin-top:14px"><input class="inp" id="newLine" placeholder="Nombre de la nueva línea"><button id="addLineBtn">Añadir línea</button></div>
+
+  <div class="ov" id="ov" hidden><div class="dlg" role="dialog" aria-modal="true" aria-label="Imagen de la previsión">
+    <img id="ovImg" alt="Previsión por línea">
+    <div class="msg">En el móvil, mantén pulsada la imagen para guardarla o compartirla.</div>
+    <div class="row"><button class="pri" id="ovDl" hidden>Descargar PNG</button><button id="ovCp">Copiar imagen</button><button id="ovX">Cerrar</button></div>
+  </div></div>
+  <div class="save" id="save"><div><span id="saveTxt">Cambios sin guardar</span><button class="warn" id="saveBtn">Guardar</button></div></div>
+  <p class="foot" id="foot">Previsión = pedidos ya en almacén + pedidos que llegan al almacén.</p>
+</div></main>
+
+<script data-keep type="application/json" id="state">{"fecha":"2026-11-30","lineas":[{"id":"l0","nombre":"Línea 1.0","resp":"Dani / Alberto","cps":["23001","23002","23003","23004","23005","23006","23007","23008","23009","23194"]},{"id":"l1","nombre":"Línea 1.1","resp":"Dani / Alberto","cps":["23150","23160","23170","23530","23538","23540"]},{"id":"l2","nombre":"Línea 2","resp":"Diego","cps":["23100"]},{"id":"l3","nombre":"Línea 3","resp":"Diego","cps":["23110","23120","23130","23140","23190","23191","23192","23193"]},{"id":"l4","nombre":"Línea 3.0","resp":"Diego Luisito","cps":["23640","23649","23658"]},{"id":"l5","nombre":"Línea 4","resp":"Alcalá","cps":["23680","23686","23687","23688","23689","23690","23691","23692"]},{"id":"l6","nombre":"Línea 5","resp":"Carlos","cps":["23600","23610","23615"]},{"id":"l7","nombre":"Línea 6","resp":"Dani","cps":["23650","23659","23780","23790"]},{"id":"l8","nombre":"Línea 7","resp":"Juan Alberto","cps":["23500","23537","23560","23568","23569"]},{"id":"l9","nombre":"Línea 8","resp":"Dani","cps":["23180","23746","23750","23760"]},{"id":"l10","nombre":"Línea 9","resp":"Dani","cps":["23614","23660","23669","23670","23684","23685","23693"]}],"alm":{"23001":37,"23002":22,"23003":32,"23004":6,"23005":3,"23006":4,"23007":32,"23008":31,"23009":125,"23100":4,"23110":20,"23120":17,"23130":14,"23140":6,"23160":3,"23170":20,"23180":12,"23192":4,"23193":4,"23500":73,"23509":15,"23560":39,"23568":7,"23569":1,"23600":49,"23610":5,"23640":3,"23650":1,"23658":1,"23659":3,"23660":1,"23680":8,"23688":1,"23689":1,"23690":1,"23691":1,"23692":1,"23746":8,"23750":16,"23760":31,"23780":21,"23790":18},"nue":{},"saved":1796076453689}</script>
+<script data-keep>
+{
+const TPL = null && (() => { const c = document.documentElement.cloneNode(true); c.querySelectorAll('script:not([data-keep]),style:not([data-keep]),link:not([data-keep])').forEach(n => n.remove()); return c; })();
+const LSK = 'lineas-ops-state';
+let S = JSON.parse(document.getElementById('state').textContent);
+let local = null;
+try { local = JSON.parse(localStorage.getItem(LSK) || 'null'); } catch (e) {}
+if (local && local.saved > (S.saved || 0)) S = local;
+let editing = false, dirty = false, artifact = null, downloads = null, sample = null;
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n || 0).toLocaleString('es-ES');
+const sum = (cps, d) => cps.reduce((a, c) => a + (d[c] || 0), 0);
+
+function parse(t) {
+  const out = {}; let m;
+  const re = /(?<!\d)(\d{5})(?!\d)\s*(?:\(\s*(\d{1,5})\s*\)|[\t ;:,|=]+(\d{1,4})(?!\d))/g;
+  while ((m = re.exec(t))) { const q = +(m[2] ?? m[3]); out[m[1]] = (out[m[1]] || 0) + q; }
+  return out;
+}
+function assigned() { const s = new Set(); S.lineas.forEach(l => l.cps.forEach(c => s.add(c))); return s; }
+
+function render() {
+  $('#fecha').value = S.fecha || '';
+  const A = S.alm || {}, N = S.nue || {};
+  const tA = Object.values(A).reduce((a, b) => a + b, 0), tN = Object.values(N).reduce((a, b) => a + b, 0);
+  $('#kA').textContent = fmt(tA); $('#kN').textContent = fmt(tN); $('#kT').textContent = fmt(tA + tN);
+  if (S.fecha) { const d = new Date(S.fecha + 'T12:00:00'); d.setDate(d.getDate() + 1); $('#kDia').textContent = 'Previsión para el ' + d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'numeric' }); }
+  const as = assigned();
+  const orphan = [...new Set([...Object.keys(A), ...Object.keys(N)])].filter(c => !as.has(c)).sort();
+  const opts = S.lineas.map(l => `<option value="${esc(l.id)}">${esc(l.nombre)}</option>`).join('');
+  $('#alerts').innerHTML = orphan.length ? `<div class="alert"><b>${orphan.length} código${orphan.length > 1 ? 's' : ''} sin línea:</b> ${orphan.map(c => `${esc(c)} (${fmt((A[c] || 0) + (N[c] || 0))} pedidos)`).join(', ')}. Cuentan en la previsión total, pero en ninguna línea.
+    <div class="row"><select id="orCp">${orphan.map(c => `<option>${esc(c)}</option>`).join('')}</select><span>→</span><select id="orLn">${opts}</select><button id="orGo">Asignar</button></div></div>` : '';
+  const max = Math.max(1, ...S.lineas.map(l => sum(l.cps, A) + sum(l.cps, N)));
+  $('#grid').innerHTML = S.lineas.map(l => {
+    const a = sum(l.cps, A), n = sum(l.cps, N);
+    const rows = l.cps.map(c => `<tr><td>${esc(c)}</td><td class="${A[c] ? '' : 'z'}">${A[c] ? fmt(A[c]) : '–'}</td><td class="${N[c] ? 'nn' : 'z'}">${N[c] ? fmt(N[c]) : '–'}</td><td class="pv ${(A[c] || N[c]) ? '' : 'z'}">${(A[c] || N[c]) ? fmt((A[c] || 0) + (N[c] || 0)) : '–'}</td></tr>`).join('');
+    const ed = editing ? `<div class="ed">
+      <div class="chips">${l.cps.map(c => `<span class="chip">${esc(c)}<button data-rm="${esc(c)}" data-id="${esc(l.id)}" aria-label="Quitar ${esc(c)}">✕</button></span>`).join('')}</div>
+      <div class="row"><input class="inp" style="width:8em" inputmode="numeric" maxlength="5" placeholder="CP" data-addcp="${esc(l.id)}"><button data-add="${esc(l.id)}">Añadir CP</button><button data-del="${esc(l.id)}">Borrar línea</button></div></div>` : '';
+    return `<article class="card${editing ? ' editing' : ''}"><div class="ch">${editing ? `<label class="lbl">Nombre de la línea<input class="inp nmi" data-f="nombre" data-id="${esc(l.id)}" value="${esc(l.nombre)}"></label><label class="lbl">Responsable<input class="inp" data-f="resp" data-id="${esc(l.id)}" value="${esc(l.resp)}"></label>` : `<div class="nm">${esc(l.nombre)}</div><div class="rs">Responsable: ${esc(l.resp || '—')} · ${l.cps.length} CP</div>`}
+      <div class="tots"><div class="p"><b>${fmt(a + n)}</b>previsión</div><div><b>${fmt(a)}</b>almacén</div><div class="n"><b>${fmt(n)}</b>llegan</div></div>
+      <div class="load" title="Carga respecto a la línea más cargada"><i style="width:${a / max * 100}%;background:var(--blue)"></i><i style="width:${n / max * 100}%;background:var(--org)"></i></div></div>
+      <table><thead><tr><th>CP</th><th>Almacén</th><th>Llegan</th><th>Previsión</th></tr></thead><tbody>${rows}</tbody></table>${ed}</article>`;
+  }).join('');
+  $('#addLine').hidden = !editing;
+  $('#edit').textContent = editing ? 'Terminar edición' : 'Editar líneas';
+  $('#save').classList.toggle('on', dirty);
+}
+
+function change() {
+  dirty = false; S.saved = Date.now();
+  try { localStorage.setItem(LSK, JSON.stringify(S)); } catch (e) {}
+  render();
+}
+function findL(id) { return S.lineas.find(l => l.id === id); }
+function owner(cp) { return S.lineas.find(l => l.cps.includes(cp)); }
+
+async function save() {
+  const b = $('#saveBtn'), t = $('#saveTxt');
+  if (!artifact) { dirty = false; render(); $('#foot').textContent = 'Guardado solo en este dispositivo.'; return; }
+  b.disabled = true; t.textContent = 'Guardando…';
+  try {
+    const c = TPL.cloneNode(true);
+    c.querySelector('#state').textContent = JSON.stringify(S).replace(/</g, '\\u003c');
+    await artifact.publish('<!DOCTYPE html>\n' + c.outerHTML);
+    dirty = false; render();
+  } catch (e) {
+    t.textContent = e && (e.code === 'not_writer' || e.code === 'not_granted') ? 'Solo lectura: guardado en este dispositivo' : 'No se pudo guardar, prueba otra vez';
+  } finally { b.disabled = false; }
+}
+
+document.querySelectorAll('.box').forEach(box => {
+  const k = box.dataset.k, ta = box.querySelector('textarea'), msg = box.querySelector('.msg');
+  const apply = (d, src) => {
+    const n = Object.keys(d).length;
+    if (!n) { msg.className = 'msg err'; msg.textContent = 'No encuentro ningún código postal con cantidad.'; return; }
+    S[k] = d; msg.className = 'msg';
+    msg.textContent = `${src}: ${n} códigos, ${fmt(Object.values(d).reduce((a, b) => a + b, 0))} pedidos.`;
+    change();
+  };
+  box.querySelector('[data-act=paste]').onclick = () => apply(parse(ta.value), 'Cargado');
+  box.querySelector('[data-act=clear]').onclick = () => { S[k] = {}; ta.value = ''; msg.textContent = 'Vaciado.'; change(); };
+  box.querySelector('input[type=file]').onchange = async ev => {
+    const f = ev.target.files[0]; ev.target.value = '';
+    if (!f || !sample) return;
+    msg.className = 'msg'; msg.textContent = 'Leyendo la captura…';
+    try {
+      const r = await sample.json(`Esta imagen contiene códigos postales españoles de 5 cifras, cada uno con una cantidad de pedidos. Puede ser una lista tipo "23692(1)" (cantidad entre paréntesis) o una tabla de dos columnas (código, cantidad). Ignora filas de total. Devuelve SOLO un objeto JSON {"codigo":cantidad} con todos los códigos que aparecen, sin inventar ninguno.`, { images: [f], modelTier: 'default' });
+      const d = {};
+      for (const [c, q] of Object.entries(r || {})) if (/^\d{5}$/.test(c) && Number.isFinite(+q)) d[c] = Math.round(+q);
+      ta.value = Object.entries(d).map(([c, q]) => `${c}\t${q}`).join('\n');
+      apply(d, 'Leído de la captura (revisa el texto)');
+    } catch (e) { msg.className = 'msg err'; msg.textContent = e && e.code === 'rate_limited' ? 'Demasiadas lecturas seguidas; espera un poco.' : 'No pude leer la captura. Pega el texto.'; }
+  };
+});
+
+$('#fecha').onchange = e => { S.fecha = e.target.value; change(); };
+$('#edit').onclick = () => { editing = !editing; render(); };
+$('#saveBtn').onclick = save;
+$('#addLineBtn').onclick = () => { const v = $('#newLine').value.trim(); if (!v) return; S.lineas.push({ id: 'l' + Date.now(), nombre: v, resp: '', cps: [] }); $('#newLine').value = ''; change(); };
+
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.f) { const l = findL(t.dataset.id); if (l) { l[t.dataset.f] = t.value.trim(); change(); } }
+});
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.rm) { const l = findL(t.dataset.id); l.cps = l.cps.filter(c => c !== t.dataset.rm); change(); }
+  else if (t.dataset.add) {
+    const inp = document.querySelector(`[data-addcp="${CSS.escape(t.dataset.add)}"]`), v = inp.value.trim();
+    if (!/^\d{5}$/.test(v)) { inp.focus(); return; }
+    const o = owner(v); if (o) o.cps = o.cps.filter(c => c !== v);
+    findL(t.dataset.add).cps.push(v); change();
+  }
+  else if (t.dataset.del) {
+    if (t.dataset.sure) { S.lineas = S.lineas.filter(l => l.id !== t.dataset.del); change(); }
+    else { t.dataset.sure = '1'; t.textContent = '¿Seguro? Pulsa otra vez'; t.className = 'warn'; }
+  }
+  else if (t.id === 'orGo') { const c = $('#orCp').value, l = findL($('#orLn').value); if (l) { l.cps.push(c); change(); } }
+});
+
+function summary() {
+  const A = S.alm || {}, N = S.nue || {};
+    const body = S.lineas.map(l => `${l.nombre} (${l.resp || '—'}): ${sum(l.cps, A) + sum(l.cps, N)} (${sum(l.cps, A)} alm. + ${sum(l.cps, N)} llegan)`).join('\n');
+  return `${$('#kDia').textContent}\n${body}\nTOTAL: ${$('#kT').textContent} (${$('#kA').textContent} alm. + ${$('#kN').textContent} llegan)`;
+}
+$('#copy').onclick = async () => {
+  const b = $('#copy');
+  try { await navigator.clipboard.writeText(summary()); b.textContent = 'Copiado ✓'; }
+  catch (e) { b.textContent = 'No se pudo copiar'; }
+  setTimeout(() => b.textContent = 'Copiar resumen', 2000);
+};
+
+async function makeImage() {
+  try { await document.fonts.ready; } catch (e) {}
+  const A = S.alm || {}, N = S.nue || {}, W = 1080, M = 36, GAP = 20, CW = (W - 2 * M - GAP) / 2, RH = 36, HH = 104, TH = 34;
+  const CF = '"Barlow Condensed", Barlow, Arial, sans-serif', BF = 'Barlow, Arial, sans-serif';
+  const cards = S.lineas.map(l => ({ l, a: sum(l.cps, A), n: sum(l.cps, N), h: HH + TH + l.cps.length * RH + 12 }));
+  const cols = [170, 170], pos = [];
+  cards.forEach(c => { const k = cols[0] <= cols[1] ? 0 : 1; pos.push([M + k * (CW + GAP), cols[k]]); cols[k] += c.h + GAP; });
+  const H = Math.max(...cols) + 50;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  const rr = (x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
+  g.fillStyle = '#f4f6f9'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#1d4e89'; g.fillRect(0, 0, W, 140);
+  g.fillStyle = '#fff'; g.font = `700 50px ${CF}`; g.fillText($('#kDia').textContent, M, 88);
+  g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.7)'; g.font = `600 24px ${BF}`; g.fillText('CAINIAO - OPS', W - M, 86); g.textAlign = 'left';
+  cards.forEach((c, i) => {
+    const [x, y] = pos[i], p = 20, R = x + CW - p;
+    g.save(); rr(x, y, CW, c.h, 14); g.fillStyle = '#fff'; g.fill(); g.clip();
+    g.fillStyle = '#e6eef8'; g.fillRect(x, y, CW, HH);
+    g.restore();
+    g.strokeStyle = '#dfe5ed'; g.lineWidth = 1; rr(x + .5, y + .5, CW - 1, c.h - 1, 14); g.stroke();
+    g.fillStyle = '#1d4e89'; g.font = `700 36px ${CF}`; g.fillText(c.l.nombre, x + p, y + 44);
+    g.fillStyle = '#5b6b80'; g.font = `500 19px ${BF}`; g.fillText((c.l.resp || '—') + ' · ' + c.l.cps.length + ' CP', x + p, y + 72);
+    g.textAlign = 'right'; g.fillStyle = '#1d4e89'; g.font = `700 52px ${CF}`; g.fillText(fmt(c.a + c.n), R, y + 56);
+    g.fillStyle = '#5b6b80'; g.font = `500 18px ${BF}`; g.fillText(`${fmt(c.a)} alm. + ${fmt(c.n)} llegan`, R, y + 84); g.textAlign = 'left';
+    const ty = y + HH, cx = [x + p, R - 210, R - 110, R];
+    g.font = `600 16px ${BF}`; g.fillStyle = '#5b6b80';
+    g.fillText('CP', cx[0], ty + 23); g.textAlign = 'right';
+    g.fillText('Almacén', cx[1], ty + 23); g.fillText('Llegan', cx[2], ty + 23); g.fillText('Previsión', cx[3], ty + 23); g.textAlign = 'left';
+    g.fillStyle = '#dfe5ed'; g.fillRect(x, ty + TH, CW, 1);
+    c.l.cps.forEach((cp, j) => {
+      const ry = ty + TH + j * RH, a = A[cp] || 0, n = N[cp] || 0;
+      if (j % 2) { g.fillStyle = '#f7f9fc'; g.fillRect(x + 1, ry + 1, CW - 2, RH - 1); }
+      g.font = `500 19px ${BF}`; g.fillStyle = '#122033'; g.fillText(cp, cx[0], ry + 25);
+      g.textAlign = 'right';
+      g.fillStyle = a ? '#122033' : '#9aa7b8'; g.fillText(a ? fmt(a) : '–', cx[1], ry + 25);
+      g.fillStyle = n ? '#d9480f' : '#9aa7b8'; g.font = `${n ? 600 : 500} 19px ${BF}`; g.fillText(n ? fmt(n) : '–', cx[2], ry + 25);
+      g.fillStyle = (a + n) ? '#122033' : '#9aa7b8'; g.font = `700 19px ${BF}`; g.fillText((a + n) ? fmt(a + n) : '–', cx[3], ry + 25);
+      g.textAlign = 'left';
+    });
+  });
+  g.fillStyle = '#5b6b80'; g.font = `500 18px ${BF}`;
+  g.fillText('Previsión = pedidos en almacén + pedidos que llegan al almacén', M, H - 20);
+  return cv;
+}
+let lastBlob = null;
+$('#img').onclick = async () => {
+  const c = await makeImage();
+  $('#ovImg').src = c.toDataURL('image/png');
+  lastBlob = await new Promise(r => c.toBlob(r, 'image/png'));
+  $('#ovDl').hidden = !downloads; $('#ov').hidden = false; $('#ovX').focus();
+};
+$('#ovX').onclick = () => { $('#ov').hidden = true; };
+$('#ov').onclick = e => { if (e.target.id === 'ov') $('#ov').hidden = true; };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#ov').hidden = true; });
+$('#ovDl').onclick = async () => {
+  const b = $('#ovDl');
+  try { await downloads.save({ filename: `PREVISION_${S.fecha || 'dia'}.png`, data: lastBlob }); }
+  catch (e) { b.textContent = 'No se pudo descargar'; setTimeout(() => b.textContent = 'Descargar PNG', 2500); }
+};
+$('#ovCp').onclick = async () => {
+  const b = $('#ovCp');
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': lastBlob })]); b.textContent = 'Copiada ✓'; }
+  catch (e) { b.textContent = 'No se pudo copiar: mantén pulsada la imagen'; }
+  setTimeout(() => b.textContent = 'Copiar imagen', 2500);
+};
+
+function loadXLSX() {
+  return window.XLSX ? Promise.resolve() : new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
+}
+$('#xls').onclick = async () => {
+  const b = $('#xls'); b.disabled = true;
+  try {
+    await loadXLSX();
+    const A = S.alm || {}, N = S.nue || {};
+    const res = [['Línea', 'Responsable', 'Nº CP', 'Almacén', 'Llegan', 'Previsión']];
+    S.lineas.forEach(l => { const a = sum(l.cps, A), n = sum(l.cps, N); res.push([l.nombre, l.resp, l.cps.length, a, n, a + n]); });
+    const det = [['Línea', 'Responsable', 'Código postal', 'Almacén', 'Llegan', 'Previsión']];
+    S.lineas.forEach(l => l.cps.forEach(c => det.push([l.nombre, l.resp, +c, A[c] || 0, N[c] || 0, (A[c] || 0) + (N[c] || 0)])));
+    const wb = XLSX.utils.book_new();
+    const w1 = XLSX.utils.aoa_to_sheet(res); w1['!cols'] = [{wch:12},{wch:18},{wch:7},{wch:10},{wch:14},{wch:8}];
+    const w2 = XLSX.utils.aoa_to_sheet(det); w2['!cols'] = [{wch:12},{wch:18},{wch:14},{wch:10},{wch:14}];
+    XLSX.utils.book_append_sheet(wb, w1, 'Resumen'); XLSX.utils.book_append_sheet(wb, w2, 'Detalle CP');
+    const data = new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }));
+    await downloads.save({ filename: `LINEAS_OPS_${S.fecha || 'dia'}.xlsx`, data: new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }) });
+  } catch (e) { b.textContent = 'No se pudo descargar'; setTimeout(() => b.textContent = 'Descargar Excel', 2500); }
+  finally { b.disabled = false; }
+};
+
+render();
+downloads = { save: async ({ filename, data }) => { const u = URL.createObjectURL(data), l = document.createElement('a'); l.href = u; l.download = filename; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); } };
+$('#xls').hidden = false;
+$('#foot').textContent = 'Previsión = pedidos ya en almacén + pedidos que llegan al almacén. Los datos se guardan automáticamente en este navegador.';
+}
+</script>
+</body>
+</html>
