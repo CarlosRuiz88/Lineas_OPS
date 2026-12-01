@@ -318,31 +318,36 @@ async function makeImage(tot) {
     g.strokeStyle = '#dfe5ed'; g.lineWidth = 1; rr(x + .5, y + .5, CW - 1, c.h - 1, 14); g.stroke();
     g.fillStyle = '#1d4e89'; g.font = `700 36px ${CF}`; g.fillText(c.l.nombre, x + p, y + 44);
     g.fillStyle = '#5b6b80'; g.font = `500 19px ${BF}`; g.fillText((c.l.resp || '—') + ' · ' + c.l.cps.length + ' CP', x + p, y + 72);
-    g.textAlign = 'right'; g.fillStyle = '#1d4e89'; g.font = `700 52px ${CF}`; g.fillText(fmt(c.a + c.n), R, y + 56);
-    if (!tot) { g.fillStyle = '#5b6b80'; g.font = `500 18px ${BF}`; g.fillText(`${fmt(c.a)} alm. + ${fmt(c.n)} llegan`, R, y + 84); }
-    g.textAlign = 'left';
     const ty = y + HH, cx = [x + p, R - 210, R - 110, R];
+    g.textAlign = 'right';
+    if (tot) {
+      g.fillStyle = '#122033'; g.font = `700 40px ${CF}`; g.fillText(fmt(c.a), cx[2], y + 50);
+      g.fillStyle = '#d9480f'; g.fillText(fmt(c.n), cx[3], y + 50);
+      g.fillStyle = '#5b6b80'; g.font = `500 17px ${BF}`; g.fillText('almacén', cx[2], y + 74); g.fillText('llegan', cx[3], y + 74);
+    } else {
+      g.fillStyle = '#1d4e89'; g.font = `700 52px ${CF}`; g.fillText(fmt(c.a + c.n), R, y + 56);
+      g.fillStyle = '#5b6b80'; g.font = `500 18px ${BF}`; g.fillText(`${fmt(c.a)} alm. + ${fmt(c.n)} llegan`, R, y + 84);
+    }
+    g.textAlign = 'left';
     g.font = `600 16px ${BF}`; g.fillStyle = '#5b6b80';
     g.fillText('CP', cx[0], ty + 23); g.textAlign = 'right';
-    if (tot) g.fillText('Total', cx[3], ty + 23);
+    if (tot) { g.fillText('Almacén', cx[2], ty + 23); g.fillText('Llegan', cx[3], ty + 23); }
     else { g.fillText('Almacén', cx[1], ty + 23); g.fillText('Llegan', cx[2], ty + 23); g.fillText('Previsión', cx[3], ty + 23); }
     g.textAlign = 'left';
     g.fillStyle = '#dfe5ed'; g.fillRect(x, ty + TH, CW, 1);
     c.l.cps.forEach((cp, j) => {
-      const ry = ty + TH + j * RH, a = A[cp] || 0, n = N[cp] || 0;
+      const ry = ty + TH + j * RH, a = A[cp] || 0, n = N[cp] || 0, ca = tot ? cx[2] : cx[1], cn = tot ? cx[3] : cx[2];
       if (j % 2) { g.fillStyle = '#f7f9fc'; g.fillRect(x + 1, ry + 1, CW - 2, RH - 1); }
       g.font = `500 19px ${BF}`; g.fillStyle = '#122033'; g.fillText(cp, cx[0], ry + 25);
       g.textAlign = 'right';
-      if (!tot) {
-        g.fillStyle = a ? '#122033' : '#9aa7b8'; g.fillText(a ? fmt(a) : '–', cx[1], ry + 25);
-        g.fillStyle = n ? '#d9480f' : '#9aa7b8'; g.font = `${n ? 600 : 500} 19px ${BF}`; g.fillText(n ? fmt(n) : '–', cx[2], ry + 25);
-      }
-      g.fillStyle = (a + n) ? '#122033' : '#9aa7b8'; g.font = `700 19px ${BF}`; g.fillText((a + n) ? fmt(a + n) : '–', cx[3], ry + 25);
+      g.fillStyle = a ? '#122033' : '#9aa7b8'; g.fillText(a ? fmt(a) : '–', ca, ry + 25);
+      g.fillStyle = n ? '#d9480f' : '#9aa7b8'; g.font = `${n ? 600 : 500} 19px ${BF}`; g.fillText(n ? fmt(n) : '–', cn, ry + 25);
+      if (!tot) { g.fillStyle = (a + n) ? '#122033' : '#9aa7b8'; g.font = `700 19px ${BF}`; g.fillText((a + n) ? fmt(a + n) : '–', cx[3], ry + 25); }
       g.textAlign = 'left';
     });
   });
   g.fillStyle = '#5b6b80'; g.font = `500 18px ${BF}`;
-  g.fillText(tot ? 'Total = pedidos en almacén + pedidos que llegan al almacén' : 'Previsión = pedidos en almacén + pedidos que llegan al almacén', M, H - 20);
+  g.fillText(tot ? 'Almacén = pedidos en almacén · Llegan = pedidos que llegan al almacén' : 'Previsión = pedidos en almacén + pedidos que llegan al almacén', M, H - 20);
   return cv;
 }
 let lastBlob = null, lastName = 'PREVISION';
