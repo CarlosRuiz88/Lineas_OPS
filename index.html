@@ -141,6 +141,7 @@ td.nn{color:var(--org);font-weight:600}
     <h2>Por línea</h2>
     <div class="row">
       <button id="img" class="pri">Generar imagen</button>
+      <button id="imgT" class="pri">Imagen totales</button>
       <button id="copy">Copiar resumen</button>
       <button id="xls" hidden>Descargar Excel</button>
       <button id="edit">Editar líneas</button>
@@ -294,7 +295,7 @@ $('#copy').onclick = async () => {
   setTimeout(() => b.textContent = 'Copiar resumen', 2000);
 };
 
-async function makeImage() {
+async function makeImage(tot) {
   try { await document.fonts.ready; } catch (e) {}
   const A = S.alm || {}, N = S.nue || {}, W = 1080, M = 36, GAP = 20, CW = (W - 2 * M - GAP) / 2, RH = 36, HH = 104, TH = 34;
   const CF = '"Barlow Condensed", Barlow, Arial, sans-serif', BF = 'Barlow, Arial, sans-serif';
@@ -307,7 +308,7 @@ async function makeImage() {
   const rr = (x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
   g.fillStyle = '#f4f6f9'; g.fillRect(0, 0, W, H);
   g.fillStyle = '#1d4e89'; g.fillRect(0, 0, W, 140);
-  g.fillStyle = '#fff'; g.font = `700 50px ${CF}`; g.fillText($('#kDia').textContent, M, 88);
+  g.fillStyle = '#fff'; g.font = `700 50px ${CF}`; g.fillText(tot ? 'Totales · ' + $('#kDia').textContent.replace(/^Previsión para (el )?/, '') : $('#kDia').textContent, M, 88);
   g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.7)'; g.font = `600 24px ${BF}`; g.fillText('CAINIAO - OPS', W - M, 86); g.textAlign = 'left';
   cards.forEach((c, i) => {
     const [x, y] = pos[i], p = 20, R = x + CW - p;
@@ -318,40 +319,48 @@ async function makeImage() {
     g.fillStyle = '#1d4e89'; g.font = `700 36px ${CF}`; g.fillText(c.l.nombre, x + p, y + 44);
     g.fillStyle = '#5b6b80'; g.font = `500 19px ${BF}`; g.fillText((c.l.resp || '—') + ' · ' + c.l.cps.length + ' CP', x + p, y + 72);
     g.textAlign = 'right'; g.fillStyle = '#1d4e89'; g.font = `700 52px ${CF}`; g.fillText(fmt(c.a + c.n), R, y + 56);
-    g.fillStyle = '#5b6b80'; g.font = `500 18px ${BF}`; g.fillText(`${fmt(c.a)} alm. + ${fmt(c.n)} llegan`, R, y + 84); g.textAlign = 'left';
+    if (!tot) { g.fillStyle = '#5b6b80'; g.font = `500 18px ${BF}`; g.fillText(`${fmt(c.a)} alm. + ${fmt(c.n)} llegan`, R, y + 84); }
+    g.textAlign = 'left';
     const ty = y + HH, cx = [x + p, R - 210, R - 110, R];
     g.font = `600 16px ${BF}`; g.fillStyle = '#5b6b80';
     g.fillText('CP', cx[0], ty + 23); g.textAlign = 'right';
-    g.fillText('Almacén', cx[1], ty + 23); g.fillText('Llegan', cx[2], ty + 23); g.fillText('Previsión', cx[3], ty + 23); g.textAlign = 'left';
+    if (tot) g.fillText('Total', cx[3], ty + 23);
+    else { g.fillText('Almacén', cx[1], ty + 23); g.fillText('Llegan', cx[2], ty + 23); g.fillText('Previsión', cx[3], ty + 23); }
+    g.textAlign = 'left';
     g.fillStyle = '#dfe5ed'; g.fillRect(x, ty + TH, CW, 1);
     c.l.cps.forEach((cp, j) => {
       const ry = ty + TH + j * RH, a = A[cp] || 0, n = N[cp] || 0;
       if (j % 2) { g.fillStyle = '#f7f9fc'; g.fillRect(x + 1, ry + 1, CW - 2, RH - 1); }
       g.font = `500 19px ${BF}`; g.fillStyle = '#122033'; g.fillText(cp, cx[0], ry + 25);
       g.textAlign = 'right';
-      g.fillStyle = a ? '#122033' : '#9aa7b8'; g.fillText(a ? fmt(a) : '–', cx[1], ry + 25);
-      g.fillStyle = n ? '#d9480f' : '#9aa7b8'; g.font = `${n ? 600 : 500} 19px ${BF}`; g.fillText(n ? fmt(n) : '–', cx[2], ry + 25);
+      if (!tot) {
+        g.fillStyle = a ? '#122033' : '#9aa7b8'; g.fillText(a ? fmt(a) : '–', cx[1], ry + 25);
+        g.fillStyle = n ? '#d9480f' : '#9aa7b8'; g.font = `${n ? 600 : 500} 19px ${BF}`; g.fillText(n ? fmt(n) : '–', cx[2], ry + 25);
+      }
       g.fillStyle = (a + n) ? '#122033' : '#9aa7b8'; g.font = `700 19px ${BF}`; g.fillText((a + n) ? fmt(a + n) : '–', cx[3], ry + 25);
       g.textAlign = 'left';
     });
   });
   g.fillStyle = '#5b6b80'; g.font = `500 18px ${BF}`;
-  g.fillText('Previsión = pedidos en almacén + pedidos que llegan al almacén', M, H - 20);
+  g.fillText(tot ? 'Total = pedidos en almacén + pedidos que llegan al almacén' : 'Previsión = pedidos en almacén + pedidos que llegan al almacén', M, H - 20);
   return cv;
 }
-let lastBlob = null;
-$('#img').onclick = async () => {
-  const c = await makeImage();
+let lastBlob = null, lastName = 'PREVISION';
+const showImg = async tot => {
+  lastName = tot ? 'TOTALES' : 'PREVISION';
+  const c = await makeImage(tot);
   $('#ovImg').src = c.toDataURL('image/png');
   lastBlob = await new Promise(r => c.toBlob(r, 'image/png'));
   $('#ovDl').hidden = !downloads; $('#ov').hidden = false; $('#ovX').focus();
 };
+$('#img').onclick = () => showImg(false);
+$('#imgT').onclick = () => showImg(true);
 $('#ovX').onclick = () => { $('#ov').hidden = true; };
 $('#ov').onclick = e => { if (e.target.id === 'ov') $('#ov').hidden = true; };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#ov').hidden = true; });
 $('#ovDl').onclick = async () => {
   const b = $('#ovDl');
-  try { await downloads.save({ filename: `PREVISION_${S.fecha || 'dia'}.png`, data: lastBlob }); }
+  try { await downloads.save({ filename: `${lastName}_${S.fecha || 'dia'}.png`, data: lastBlob }); }
   catch (e) { b.textContent = 'No se pudo descargar'; setTimeout(() => b.textContent = 'Descargar PNG', 2500); }
 };
 $('#ovCp').onclick = async () => {
