@@ -297,7 +297,7 @@ $('#copy').onclick = async () => {
 
 async function makeImage(tot) {
   try { await document.fonts.ready; } catch (e) {}
-  const A = S.alm || {}, N = S.nue || {}, W = 1080, M = 36, GAP = 20, CW = (W - 2 * M - GAP) / 2, RH = 36, HH = 104, TH = 34;
+  const A = S.alm || {}, N = S.nue || {}, W = 1080, M = 36, GAP = 20, CW = (W - 2 * M - GAP) / 2, RH = 36, HH = tot ? 88 : 104, TH = 34;
   const CF = '"Barlow Condensed", Barlow, Arial, sans-serif', BF = 'Barlow, Arial, sans-serif';
   const cards = S.lineas.map(l => ({ l, a: sum(l.cps, A), n: sum(l.cps, N), h: HH + TH + l.cps.length * RH + 12 }));
   const cols = [170, 170], pos = [];
@@ -320,11 +320,7 @@ async function makeImage(tot) {
     g.fillStyle = '#5b6b80'; g.font = `500 19px ${BF}`; g.fillText((c.l.resp || '—') + ' · ' + c.l.cps.length + ' CP', x + p, y + 72);
     const ty = y + HH, cx = [x + p, R - 210, R - 110, R];
     g.textAlign = 'right';
-    if (tot) {
-      g.fillStyle = '#122033'; g.font = `700 40px ${CF}`; g.fillText(fmt(c.a), cx[2], y + 50);
-      g.fillStyle = '#d9480f'; g.fillText(fmt(c.n), cx[3], y + 50);
-      g.fillStyle = '#5b6b80'; g.font = `500 17px ${BF}`; g.fillText('almacén', cx[2], y + 74); g.fillText('llegan', cx[3], y + 74);
-    } else {
+    if (!tot) {
       g.fillStyle = '#1d4e89'; g.font = `700 52px ${CF}`; g.fillText(fmt(c.a + c.n), R, y + 56);
       g.fillStyle = '#5b6b80'; g.font = `500 18px ${BF}`; g.fillText(`${fmt(c.a)} alm. + ${fmt(c.n)} llegan`, R, y + 84);
     }
