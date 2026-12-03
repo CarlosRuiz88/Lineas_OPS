@@ -29,6 +29,7 @@ h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0;letter-spacing:.2px}
 .sub{opacity:.85;font-size:15px}
 .date{display:flex;align-items:center;gap:8px;font-size:15px}
 .date input{font:inherit;font-size:16px;border:0;border-radius:8px;padding:8px 10px;min-height:44px}
+.hero.body{background:#1d4e89;color:#fff;margin-top:18px;border-radius:14px}
 .hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 28px;margin-top:18px;background:rgba(255,255,255,.1);border-radius:14px;padding:16px 18px}
 .hero span{font-size:16px;opacity:.9}
 .hero>div:first-child b{display:block;font-family:"Barlow Condensed",Barlow,sans-serif;font-size:clamp(64px,14vw,104px);line-height:.95}
@@ -119,10 +120,6 @@ td.nn{color:var(--org);font-weight:600}
     <label class="date">Datos del <input type="date" id="fecha"></label>
   </div>
   <div class="ub" id="ub" hidden><span id="ubMail"></span><span id="ubSync"></span><button id="ubUsers" hidden>Usuarios</button><button id="ubOut">Salir</button></div>
-  <div class="hero" id="hero">
-    <div><span id="kDia">Previsión para mañana</span><b class="num" id="kT">0</b></div>
-    <div class="parts"><div><b class="num" id="kA">0</b>ya en almacén</div><div class="plus">+</div><div class="o"><b class="num" id="kN">0</b>llegan al almacén</div></div>
-  </div>
 <div class="tabs"><button class="on" data-tab="prev">Previsión</button><button data-tab="fact">Facturación</button><button data-tab="pay">Pagos</button></div></div></header>
 
 <main class="band" style="padding-top:0"><div class="wrap"><div id="secPrev">
@@ -154,6 +151,10 @@ td.nn{color:var(--org);font-weight:600}
     </div>
   </section>
 
+  <div class="hero body" id="hero">
+    <div><span id="kDia">Previsión para mañana</span><b class="num" id="kT">0</b></div>
+    <div class="parts"><div><b class="num" id="kA">0</b>ya en almacén</div><div class="plus">+</div><div class="o"><b class="num" id="kN">0</b>llegan al almacén</div></div>
+  </div>
   <div class="bar">
     <h2>Por línea</h2>
     <div class="row">
