@@ -123,7 +123,7 @@ td.nn{color:var(--org);font-weight:600}
     <div><span id="kDia">Previsión para mañana</span><b class="num" id="kT">0</b></div>
     <div class="parts"><div><b class="num" id="kA">0</b>ya en almacén</div><div class="plus">+</div><div class="o"><b class="num" id="kN">0</b>llegan al almacén</div></div>
   </div>
-<div class="tabs"><button class="on" data-tab="prev">Previsión</button><button data-tab="fact">Facturación</button></div></div></header>
+<div class="tabs"><button class="on" data-tab="prev">Previsión</button><button data-tab="fact">Facturación</button><button data-tab="pay">Pagos</button></div></div></header>
 
 <main class="band" style="padding-top:0"><div class="wrap"><div id="secPrev">
   <section class="panel">
@@ -174,6 +174,29 @@ td.nn{color:var(--org);font-weight:600}
     <div class="row"><button class="pri" id="ovDl" hidden="">Descargar PNG</button><button id="ovCp">Copiar imagen</button><button id="ovX">Cerrar</button></div>
   </div></div>
   </div>
+<div id="secPay" hidden>
+  <section class="panel">
+    <h2>Comprobación de pagos</h2>
+    <div class="msg">Cruza los paquetes entregados (LDS) con el reporte de Finanzas. Un paquete de LDS que no aparece en Finanzas es un <b>no pagado</b>.</div>
+    <div class="imp">
+      <div class="box">
+        <h3>1 · Reporte LDS <small id="pyLdsInfo">sin cargar</small></h3>
+        <div class="msg">LDS → Despacho → Lista de tareas. Filtra por "tiempo de tarea completada" (18:00:00 del primer día a 17:59:59 del último), por DSP y por "Delivered".</div>
+        <div class="row"><label class="btn pri">Subir Excel LDS<input type="file" id="pyLds" accept=".xlsx,.xls,.csv"></label>
+          <label class="msg">Columna ID <select id="pyLdsCol"></select></label><label class="msg">Tipo <select id="pyTipoCol"></select></label></div>
+      </div>
+      <div class="box">
+        <h3>2 · Reporte de Finanzas <small id="pyFinInfo">sin cargar</small></h3>
+        <div class="msg">El archivo que os pasa Finanzas con los paquetes pagados.</div>
+        <div class="row"><label class="btn pri">Subir Excel Finanzas<input type="file" id="pyFin" accept=".xlsx,.xls,.csv"></label>
+          <label class="msg">Columna ID <select id="pyFinCol"></select></label></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="pri" id="pyRun" disabled>Comprobar pagos</button><button id="pyClear">Vaciar</button></div>
+    <div class="msg" id="pyMsg" aria-live="polite"></div>
+  </section>
+  <div id="pyBody"></div>
+</div>
 <div id="secFact" hidden>
   <section class="panel">
     <h2>Facturación por repartidor</h2>
@@ -252,6 +275,7 @@ function render() {
   $('#edit').textContent = editing ? 'Terminar edición' : 'Editar líneas';
   $('#save').classList.toggle('on', dirty);
   fxRender();
+  payRender();
 }
 
 /* ===== Facturación ===== */
@@ -353,8 +377,8 @@ async function fxExport() {
   finally { b.disabled = false; }
 }
 function fxTab(t) {
-  const f = t === 'fact';
-  $('#secPrev').hidden = f; $('#secFact').hidden = !f; $('#hero').hidden = f; $('#foot').hidden = f;
+  const f = t !== 'prev';
+  $('#secPrev').hidden = f; $('#secFact').hidden = t !== 'fact'; $('#secPay').hidden = t !== 'pay'; $('#hero').hidden = f; $('#foot').hidden = f;
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
 }
 document.addEventListener('click', e => {
@@ -387,6 +411,79 @@ document.addEventListener('change', async e => {
   }
 });
 
+/* ===== Pagos ===== */
+const PY = { lds: null, fin: null };
+const colL = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; };
+const pyId = v => String(v ?? '').trim().replace(/\.0+$/, '');
+function pyCols(sel, n, def) { const cur = sel.value ? +sel.value : def; sel.innerHTML = Array.from({ length: Math.max(n, def + 1) }, (_, i) => `<option value="${i}"${i === cur ? ' selected' : ''}>${colL(i)}</option>`).join(''); }
+async function pyRead(f) {
+  await loadXLSX();
+  const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  return XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
+}
+function pyReady() { $('#pyRun').disabled = !(PY.lds && PY.fin); }
+document.addEventListener('change', async e => {
+  const t = e.target; if (t.id !== 'pyLds' && t.id !== 'pyFin') return;
+  const f = t.files[0]; t.value = ''; if (!f) return;
+  const k = t.id === 'pyLds' ? 'lds' : 'fin', info = $(k === 'lds' ? '#pyLdsInfo' : '#pyFinInfo');
+  info.textContent = 'leyendo…';
+  try {
+    const rows = await pyRead(f); const w = Math.max(0, ...rows.slice(0, 50).map(r => r.length));
+    PY[k] = { rows, name: f.name };
+    if (k === 'lds') { pyCols($('#pyLdsCol'), w, 1); pyCols($('#pyTipoCol'), w, 7); } else pyCols($('#pyFinCol'), w, 9);
+    info.textContent = `${f.name} · ${fmt(Math.max(0, rows.length - 1))} filas`;
+  } catch (err) { info.textContent = 'no se pudo leer'; }
+  pyReady();
+});
+pyCols($('#pyLdsCol'), 12, 1); pyCols($('#pyTipoCol'), 12, 7); pyCols($('#pyFinCol'), 12, 9);
+$('#pyRun').onclick = () => {
+  const ci = +$('#pyLdsCol').value, ct = +$('#pyTipoCol').value, cf = +$('#pyFinCol').value;
+  const paid = new Set(); PY.fin.rows.forEach(r => { const id = pyId(r[cf]); if (id) paid.add(id); });
+  const seen = new Set(), no = []; let n = 0, okP = 0, okD = 0, dup = 0;
+  PY.lds.rows.slice(1).forEach(r => {
+    const id = pyId(r[ci]); if (!id) return;
+    if (seen.has(id)) { dup++; return; } seen.add(id); n++;
+    const tipo = String(r[ct] || '').trim().toUpperCase();
+    if (paid.has(id)) { if (tipo === 'PUDO') okP++; else okD++; }
+    else no.push({ id, t: tipo, r: String(r[8] || '').trim(), cp: pyId(r[15]), f: String(r[30] || '').trim().slice(0, 16) });
+  });
+  const extra = [...paid].filter(id => !seen.has(id) && id.length > 4 && /\d/.test(id)).length;
+  S.pagos = { fecha: new Date().toISOString().slice(0, 10), lds: PY.lds.name, fin: PY.fin.name, n, okP, okD, dup, extra, nNo: no.length, no: no.slice(0, 3000) };
+  $('#pyMsg').className = 'msg'; $('#pyMsg').textContent = `Comprobados ${fmt(n)} paquetes de LDS contra ${fmt(paid.size)} de Finanzas.`;
+  pyFilter = 'todos'; change();
+};
+$('#pyClear').onclick = () => { S.pagos = null; PY.lds = PY.fin = null; $('#pyLdsInfo').textContent = $('#pyFinInfo').textContent = 'sin cargar'; $('#pyMsg').textContent = 'Vaciado.'; pyReady(); change(); };
+let pyFilter = 'todos', pyQ = '';
+function payRender() {
+  const body = $('#pyBody'); if (!body) return; const P = S.pagos;
+  if (!P) { body.innerHTML = ''; return; }
+  const no = P.no || [], nP = no.filter(x => x.t === 'PUDO').length, nD = no.filter(x => x.t !== 'PUDO').length;
+  const list = no.filter(x => (pyFilter === 'todos' || (pyFilter === 'PUDO' ? x.t === 'PUDO' : x.t !== 'PUDO')) && (!pyQ || (x.id + ' ' + x.r + ' ' + x.cp).toLowerCase().includes(pyQ)));
+  const pct = P.n ? (100 * (P.n - P.nNo) / P.n).toLocaleString('es-ES', { maximumFractionDigits: 1 }) : '0';
+  body.innerHTML = `<div class="kp"><div><b style="color:var(--org)">${fmt(P.nNo)}</b>no pagados</div><div><b style="color:var(--org)">${fmt(nP)}</b>no pagados PUDO</div><div><b style="color:var(--org)">${fmt(nD)}</b>no pagados a puerta</div><div><b>${fmt(P.n - P.nNo)}</b>pagados (${pct} %)</div><div><b>${fmt(P.n)}</b>entregados LDS</div></div>
+  <p class="msg">Comprobado el ${esc(P.fecha.split('-').reverse().join('/'))} · LDS: ${esc(P.lds)} · Finanzas: ${esc(P.fin)}${P.dup ? ` · ${fmt(P.dup)} IDs repetidos en LDS ignorados` : ''}${P.extra ? ` · ${fmt(P.extra)} IDs pagados que no están en este LDS` : ''}${P.nNo > no.length ? ` · se muestran los primeros ${fmt(no.length)}` : ''}.</p>
+  <div class="fxh"><h2>Paquetes no pagados</h2><div class="row"><select id="pySel" aria-label="Filtrar tipo"><option value="todos"${pyFilter === 'todos' ? ' selected' : ''}>Todos</option><option value="PUDO"${pyFilter === 'PUDO' ? ' selected' : ''}>PUDO</option><option value="TO_DOOR"${pyFilter === 'TO_DOOR' ? ' selected' : ''}>A puerta</option></select><input class="inp" id="pyQ" placeholder="Buscar ID, repartidor o CP" value="${esc(pyQ)}"><button id="pyCopy">Copiar IDs</button><button class="pri" id="pyXls">Descargar Excel</button></div></div>
+  ${no.length ? `<div class="fxw"><table><thead><tr><th>ID paquete</th><th>Tipo</th><th>Repartidor</th><th>CP</th><th>Entregado</th></tr></thead><tbody>${list.slice(0, 500).map(x => `<tr><td>${esc(x.id)}</td><td>${x.t === 'PUDO' ? 'PUDO' : 'Puerta'}</td><td>${esc(x.r || '—')}</td><td>${esc(x.cp || '—')}</td><td>${esc(x.f || '—')}</td></tr>`).join('')}</tbody></table></div>${list.length > 500 ? `<p class="msg">Mostrando 500 de ${fmt(list.length)}. Descarga el Excel para verlos todos.</p>` : ''}` : '<p class="msg">Todos los paquetes de LDS aparecen pagados. 🎉</p>'}`;
+}
+document.addEventListener('change', e => { if (e.target.id === 'pySel') { pyFilter = e.target.value; payRender(); } });
+document.addEventListener('input', e => { if (e.target.id === 'pyQ') { pyQ = e.target.value.trim().toLowerCase(); const pos = e.target.selectionStart; payRender(); const q = $('#pyQ'); q.focus(); q.setSelectionRange(pos, pos); } });
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b || !S.pagos) return;
+  if (b.id === 'pyCopy') { try { await navigator.clipboard.writeText((S.pagos.no || []).filter(x => pyFilter === 'todos' || (pyFilter === 'PUDO' ? x.t === 'PUDO' : x.t !== 'PUDO')).map(x => x.id).join('\n')); b.textContent = 'Copiados ✓'; } catch (err) { b.textContent = 'No se pudo copiar'; } setTimeout(() => { b.textContent = 'Copiar IDs'; }, 2000); }
+  if (b.id === 'pyXls') {
+    try {
+      await loadXLSX(); const P = S.pagos, wb = XLSX.utils.book_new(), no = P.no || [];
+      const res = [['Comprobación de pagos', P.fecha], ['LDS', P.lds], ['Finanzas', P.fin], [], ['Entregados LDS', P.n], ['Pagados', P.n - P.nNo], ['No pagados', P.nNo], ['No pagados PUDO', no.filter(x => x.t === 'PUDO').length], ['No pagados a puerta', no.filter(x => x.t !== 'PUDO').length]];
+      const w1 = XLSX.utils.aoa_to_sheet(res); w1['!cols'] = [{ wch: 22 }, { wch: 40 }];
+      const w2 = XLSX.utils.aoa_to_sheet([['ID paquete', 'Tipo de entrega', 'Repartidor', 'Código postal', 'Entregado'], ...no.map(x => [x.id, x.t, x.r, x.cp, x.f])]); w2['!cols'] = [{ wch: 24 }, { wch: 14 }, { wch: 28 }, { wch: 12 }, { wch: 18 }];
+      XLSX.utils.book_append_sheet(wb, w1, 'Resumen'); XLSX.utils.book_append_sheet(wb, w2, 'No pagados');
+      const data = new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }));
+      await downloads.save({ filename: `PAQUETES_NO_PAGADOS_${P.fecha}.xlsx`, data: new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }) });
+    } catch (err) { b.textContent = 'No se pudo descargar'; setTimeout(() => { b.textContent = 'Descargar Excel'; }, 2500); }
+  }
+});
+
 function change() {
   dirty = false; S.saved = Date.now();
   try { localStorage.setItem(LSK, JSON.stringify(S)); } catch (e) {}
@@ -410,7 +507,7 @@ async function save() {
   } finally { b.disabled = false; }
 }
 
-document.querySelectorAll('.box').forEach(box => {
+document.querySelectorAll('.box[data-k]').forEach(box => {
   const k = box.dataset.k, ta = box.querySelector('textarea'), msg = box.querySelector('.msg');
   const apply = (d, src) => {
     const n = Object.keys(d).length;
