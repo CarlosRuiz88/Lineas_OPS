@@ -590,6 +590,7 @@ const app = initializeApp({
   messagingSenderId: '482588632067',
   appId: '1:482588632067:web:eedbfd17a1ab750adb1a36'
 });
+const LOGIN = false; // true = exigir inicio de sesión con Google y lista de usuarios
 const auth = getAuth(app), db = getFirestore(app);
 const $ = s => document.querySelector(s);
 const ACC = doc(db, 'app', 'acceso'), EST = doc(db, 'app', 'estado');
@@ -610,7 +611,8 @@ $('#gIn').onclick = async () => {
 $('#gOut').onclick = () => signOut(auth);
 $('#ubOut').onclick = () => signOut(auth);
 
-onAuthStateChanged(auth, async u => {
+if (!LOGIN) { me = 'Acceso público'; acc = { admin: '' }; gate('Cargando datos…', false, false); $('#ubOut').hidden = true; start(); }
+else onAuthStateChanged(auth, async u => {
   if (unsubE) { unsubE(); unsubE = null; } if (unsubA) { unsubA(); unsubA = null; }
   window.LOPS_push = null; $('#ub').hidden = true; $('#uDlg').hidden = true;
   if (!u) return gate('Entra con tu cuenta de Google para ver y editar las líneas.', true, false);
@@ -633,7 +635,7 @@ function start() {
     if (snap.exists()) window.LOPS.set(snap.data());
     else if (first) push(true);
     if (first) { first = false; $('#gate').hidden = true; sync('Sincronizado'); }
-  }, () => noAccess());
+  }, () => gate(LOGIN ? '' : 'No se pudo cargar la base de datos. Recarga la página.', false, false) || (LOGIN && noAccess()));
   window.LOPS_push = () => push(false);
 }
 function push(now) {
