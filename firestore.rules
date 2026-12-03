@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function mail() { return request.auth.token.email.lower(); }
+    function accesoPath() { return /databases/$(database)/documents/app/acceso; }
+    function autorizado() {
+      let a = get(accesoPath()).data;
+      return request.auth != null && request.auth.token.email_verified == true
+        && (mail() == a.admin || mail() in a.editores);
+    }
+    match /app/acceso {
+      allow read: if request.auth != null && (!exists(accesoPath()) || autorizado());
+      allow create: if request.auth != null && request.auth.token.email_verified == true
+        && !exists(accesoPath())
+        && request.resource.data.admin == mail()
+        && request.resource.data.editores == [];
+      allow update: if request.auth != null && mail() == resource.data.admin
+        && request.resource.data.admin == resource.data.admin
+        && request.resource.data.editores is list;
+    }
+    match /app/estado {
+      allow read, write: if request.auth != null && exists(accesoPath()) && autorizado();
+    }
+  }
+}

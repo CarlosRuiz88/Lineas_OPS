@@ -102,6 +102,14 @@ td.nn{color:var(--org);font-weight:600}
 .lnk{border:0;background:none;color:var(--blue);min-height:36px;padding:0;text-decoration:underline;font-size:15px}
 .kp{display:flex;flex-wrap:wrap;gap:20px;margin-top:12px}.kp div{font-size:13px;color:var(--mute)}.kp b{display:block;font:700 34px/1 'Barlow Condensed',Barlow,sans-serif;color:var(--blue)}
 @media(prefers-reduced-motion:no-preference){.load i{transition:width .4s ease}}
+.gate{position:fixed;inset:0;background:#1d4e89;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px}
+.gbox{background:var(--card);color:var(--ink);border-radius:16px;padding:28px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.gbox h2{margin:0;font:700 40px/1 "Barlow Condensed",Barlow,sans-serif;color:var(--blue)}.gbox p{margin:0}
+.ub{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;margin-top:10px;opacity:.95}
+.ub button{min-height:34px;padding:0 10px;font-size:14px;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)}
+.ub #ubSync{opacity:.75}
+.urow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.urow small{color:var(--mute)}
 </style>
 </head>
 <body>
@@ -110,6 +118,7 @@ td.nn{color:var(--org);font-weight:600}
     <div><h1>Líneas OPS</h1><div class="sub">CAINIAO - OPS · reparto por línea y responsable</div></div>
     <label class="date">Datos del <input type="date" id="fecha"></label>
   </div>
+  <div class="ub" id="ub" hidden><span id="ubMail"></span><span id="ubSync"></span><button id="ubUsers" hidden>Usuarios</button><button id="ubOut">Salir</button></div>
   <div class="hero" id="hero">
     <div><span id="kDia">Previsión para mañana</span><b class="num" id="kT">0</b></div>
     <div class="parts"><div><b class="num" id="kA">0</b>ya en almacén</div><div class="plus">+</div><div class="o"><b class="num" id="kN">0</b>llegan al almacén</div></div>
@@ -179,6 +188,20 @@ td.nn{color:var(--org);font-weight:600}
   <p class="foot" id="foot">Previsión = pedidos ya en almacén + pedidos que llegan al almacén.</p>
 </div></main>
 
+<div class="gate" id="gate"><div class="gbox">
+  <h2>Líneas OPS</h2><div class="msg">CAINIAO - OPS</div>
+  <p id="gMsg">Conectando…</p>
+  <button class="pri" id="gIn" hidden>Entrar con Google</button>
+  <button id="gOut" hidden>Usar otra cuenta</button>
+</div></div>
+<div class="ov" id="uDlg" hidden><div class="dlg" role="dialog" aria-modal="true" aria-label="Usuarios con acceso">
+  <h2 style="margin:0">Usuarios con acceso</h2>
+  <div class="msg">Pueden ver y editar todo. Entran con su cuenta de Google.</div>
+  <div id="uList"></div>
+  <div class="row"><input class="inp" id="uNew" type="email" placeholder="correo@gmail.com" style="flex:1"><button class="pri" id="uAdd">Añadir</button></div>
+  <div class="msg" id="uMsg" aria-live="polite"></div>
+  <div class="row"><button id="uX">Cerrar</button></div>
+</div></div>
 <script data-keep="" type="application/json" id="state">{"fecha":"2026-11-30","lineas":[{"id":"l0","nombre":"Línea 1.0","resp":"Dani / Alberto","cps":["23001","23002","23003","23004","23005","23006","23007","23008","23009","23194"]},{"id":"l1","nombre":"Línea 1.1","resp":"Dani / Alberto","cps":["23150","23160","23170","23530","23538","23540"]},{"id":"l2","nombre":"Línea 2","resp":"Diego","cps":["23100"]},{"id":"l3","nombre":"Línea 3","resp":"Diego","cps":["23110","23120","23130","23140","23190","23191","23192","23193"]},{"id":"l4","nombre":"Línea 3.0","resp":"Diego Luisito","cps":["23640","23649","23658"]},{"id":"l5","nombre":"Línea 4","resp":"Alcalá","cps":["23680","23686","23687","23688","23689","23690","23691","23692"]},{"id":"l6","nombre":"Línea 5","resp":"Carlos","cps":["23600","23610","23615"]},{"id":"l7","nombre":"Línea 6","resp":"Dani","cps":["23650","23659","23780","23790"]},{"id":"l8","nombre":"Línea 7","resp":"Juan Alberto","cps":["23500","23537","23560","23568","23569"]},{"id":"l9","nombre":"Línea 8","resp":"Dani","cps":["23180","23746","23750","23760"]},{"id":"l10","nombre":"Línea 9","resp":"Dani","cps":["23614","23660","23669","23670","23684","23685","23693"]}],"alm":{"23001":37,"23002":22,"23003":32,"23004":6,"23005":3,"23006":4,"23007":32,"23008":31,"23009":125,"23100":4,"23110":20,"23120":17,"23130":14,"23140":6,"23160":3,"23170":20,"23180":12,"23192":4,"23193":4,"23500":73,"23509":15,"23560":39,"23568":7,"23569":1,"23600":49,"23610":5,"23640":3,"23650":1,"23658":1,"23659":3,"23660":1,"23680":8,"23688":1,"23689":1,"23690":1,"23691":1,"23692":1,"23746":8,"23750":16,"23760":31,"23780":21,"23790":18},"nue":{},"saved":1796076453689}</script>
 <script data-keep="">
 {
@@ -368,6 +391,7 @@ function change() {
   dirty = false; S.saved = Date.now();
   try { localStorage.setItem(LSK, JSON.stringify(S)); } catch (e) {}
   render();
+  if (window.LOPS_push) window.LOPS_push();
 }
 function findL(id) { return S.lineas.find(l => l.id === id); }
 function owner(cp) { return S.lineas.find(l => l.cps.includes(cp)); }
@@ -546,9 +570,99 @@ $('#xls').onclick = async () => {
   finally { b.disabled = false; }
 };
 
+window.LOPS = { get: () => S, set: v => { S = v; try { localStorage.setItem(LSK, JSON.stringify(S)); } catch (e) {} render(); } };
+setTimeout(() => { if ($('#gMsg').textContent === 'Conectando…') $('#gMsg').textContent = 'No se pudo conectar con la base de datos. Revisa la conexión y recarga la página.'; }, 12000);
 render();
 downloads = { save: async ({ filename, data }) => { const u = URL.createObjectURL(data), l = document.createElement('a'); l.href = u; l.download = filename; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); } };
 $('#xls').hidden = false;
 $('#foot').textContent = 'Previsión = pedidos ya en almacén + pedidos que llegan al almacén. Los datos se guardan automáticamente en este navegador.';
 }
-</script></body></html>
+</script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, arrayUnion, arrayRemove } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+const app = initializeApp({
+  apiKey: 'AIzaSyA9DiAqMPaQovuihlpAUvEEQLSuDQBAWuI',
+  authDomain: 'lineas-ops.firebaseapp.com',
+  projectId: 'lineas-ops',
+  storageBucket: 'lineas-ops.firebasestorage.app',
+  messagingSenderId: '482588632067',
+  appId: '1:482588632067:web:eedbfd17a1ab750adb1a36'
+});
+const auth = getAuth(app), db = getFirestore(app);
+const $ = s => document.querySelector(s);
+const ACC = doc(db, 'app', 'acceso'), EST = doc(db, 'app', 'estado');
+let unsubE = null, unsubA = null, timer = null, acc = null, me = '';
+const gate = (msg, showIn, showOut) => { $('#gate').hidden = false; $('#gMsg').textContent = msg; $('#gIn').hidden = !showIn; $('#gOut').hidden = !showOut; };
+const sync = t => { $('#ubSync').textContent = t ? '· ' + t : ''; };
+const clean = o => JSON.parse(JSON.stringify(o));
+const noAccess = () => gate(`La cuenta ${me} no tiene acceso. Pide al administrador que te añada en "Usuarios".`, false, true);
+
+$('#gIn').onclick = async () => {
+  const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+  try { await signInWithPopup(auth, p); }
+  catch (e) {
+    if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') return signInWithRedirect(auth, p);
+    if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') gate('No se pudo iniciar sesión (' + e.code + ').', true, false);
+  }
+};
+$('#gOut').onclick = () => signOut(auth);
+$('#ubOut').onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, async u => {
+  if (unsubE) { unsubE(); unsubE = null; } if (unsubA) { unsubA(); unsubA = null; }
+  window.LOPS_push = null; $('#ub').hidden = true; $('#uDlg').hidden = true;
+  if (!u) return gate('Entra con tu cuenta de Google para ver y editar las líneas.', true, false);
+  me = (u.email || '').toLowerCase();
+  gate('Comprobando acceso…', false, false);
+  try {
+    let s = await getDoc(ACC);
+    if (!s.exists()) { await setDoc(ACC, { admin: me, editores: [] }); s = await getDoc(ACC); }
+    acc = s.data();
+  } catch (e) { return noAccess(); }
+  start();
+});
+
+function start() {
+  $('#ubMail').textContent = me; $('#ub').hidden = false; $('#ubUsers').hidden = acc.admin !== me;
+  unsubA = onSnapshot(ACC, s => { if (s.exists()) { acc = s.data(); users(); } }, () => {});
+  let first = true;
+  unsubE = onSnapshot(EST, snap => {
+    if (snap.metadata.hasPendingWrites) return;
+    if (snap.exists()) window.LOPS.set(snap.data());
+    else if (first) push(true);
+    if (first) { first = false; $('#gate').hidden = true; sync('Sincronizado'); }
+  }, () => noAccess());
+  window.LOPS_push = () => push(false);
+}
+function push(now) {
+  clearTimeout(timer); sync('Guardando…');
+  const go = () => setDoc(EST, clean(window.LOPS.get())).then(() => sync('Guardado')).catch(e => sync(e && e.code === 'permission-denied' ? 'Sin permiso para guardar' : 'Sin conexión, reintenta'));
+  if (now) go(); else timer = setTimeout(go, 700);
+}
+
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function users() {
+  if (!acc) return;
+  const isA = acc.admin === me;
+  $('#ubUsers').hidden = !isA;
+  $('#uList').innerHTML = `<div class="urow"><span>${esc(acc.admin)}</span><small>Administrador</small></div>` +
+    (acc.editores || []).map(m => `<div class="urow"><span>${esc(m)}</span>${isA ? `<button data-urm="${esc(m)}">Quitar</button>` : '<small>Editor</small>'}</div>`).join('');
+}
+$('#ubUsers').onclick = () => { users(); $('#uMsg').textContent = ''; $('#uDlg').hidden = false; $('#uNew').focus(); };
+$('#uX').onclick = () => { $('#uDlg').hidden = true; };
+$('#uDlg').onclick = e => { if (e.target.id === 'uDlg') $('#uDlg').hidden = true; };
+$('#uAdd').onclick = async () => {
+  const m = $('#uNew').value.trim().toLowerCase(), msg = $('#uMsg');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) { msg.textContent = 'Escribe un correo válido.'; return; }
+  if (m === acc.admin || (acc.editores || []).includes(m)) { msg.textContent = 'Ese correo ya tiene acceso.'; return; }
+  try { await updateDoc(ACC, { editores: arrayUnion(m) }); $('#uNew').value = ''; msg.textContent = 'Añadido: ' + m; }
+  catch (e) { msg.textContent = 'No se pudo añadir (' + (e.code || 'error') + ').'; }
+};
+$('#uList').onclick = async e => {
+  const b = e.target.closest('[data-urm]'); if (!b) return;
+  try { await updateDoc(ACC, { editores: arrayRemove(b.dataset.urm) }); } catch (err) { $('#uMsg').textContent = 'No se pudo quitar.'; }
+};
+</script>
+</body></html>
