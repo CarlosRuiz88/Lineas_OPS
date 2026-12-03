@@ -206,6 +206,14 @@ td.nn{color:var(--org);font-weight:600}
     <div class="msg" id="fxMsg" aria-live="polite"></div>
   </section>
   <div id="fxBody"></div>
+  <section class="panel" style="margin-top:28px">
+    <h2>Peso y recogidas</h2>
+    <div class="msg">Sube la liquidación de Cainiao ("Combinación de cuenta…"). Pesados según <b>Peso (g)</b>: de 10 a 20 kg y de 20 kg o más. Recogidas: líneas "Tarifa de recogida (logística inversa)". El repartidor sale del <b>ID de empleado</b> (columna L).</div>
+    <div class="row" style="margin:10px 0"><label class="btn pri">Subir liquidación<input type="file" id="x2File" accept=".xlsx,.xls,.csv"></label><button id="x2Clear">Vaciar</button></div>
+    <div class="row" id="x2Tar"></div>
+    <div class="msg" id="x2Msg" aria-live="polite"></div>
+  </section>
+  <div id="x2Body"></div>
 </div>
 <div class="save" id="save"><div><span id="saveTxt">Cambios sin guardar</span><button class="warn" id="saveBtn">Guardar</button></div></div>
   <p class="foot" id="foot">Previsión = pedidos ya en almacén + pedidos que llegan al almacén.</p>
@@ -276,6 +284,7 @@ function render() {
   $('#save').classList.toggle('on', dirty);
   fxRender();
   payRender();
+  x2Render();
 }
 
 /* ===== Facturación ===== */
@@ -317,9 +326,11 @@ function fxRender() {
   const reps = {}; F.rows.forEach(x => (reps[x.r] = reps[x.r] || []).push(x));
   const names = Object.keys(reps).sort((a, b) => a.localeCompare(b, 'es'));
   if (!fxRep || !reps[fxRep]) fxRep = names[0];
+  const XA = x2Agg(), exOf = n => XA.get(nk(n)), exI = n => { const e = exOf(n); return e ? x2Imp(e) : 0; };
   const imp = l => l.reduce((s, x) => s + o(x) * (+tar[x.cp] || 0) + x.p2 * tp, 0);
   const tO = F.rows.reduce((a, x) => a + o(x), 0), tP = F.rows.reduce((a, x) => a + x.p2, 0);
-  const gen = names.map(n => { const l = reps[n], a = l.reduce((s, x) => s + o(x), 0), p = l.reduce((s, x) => s + x.p2, 0); return `<tr><td><button class="lnk" data-rep="${esc(n)}">${esc(n)}</button></td><td>${fmt(a)}</td><td>${fmt(p)}</td><td class="pv">${fmt(a + p)}</td><td>${imp(l) ? eur(imp(l)) : '–'}</td></tr>`; }).join('');
+  const gen = names.map(n => { const l = reps[n], a = l.reduce((s, x) => s + o(x), 0), p = l.reduce((s, x) => s + x.p2, 0); return `<tr><td><button class="lnk" data-rep="${esc(n)}">${esc(n)}</button></td><td>${fmt(a)}</td><td>${fmt(p)}</td><td class="pv">${fmt(a + p)}</td><td>${exI(n) ? eur(exI(n)) : '–'}</td><td>${(imp(l) + exI(n)) ? eur(imp(l) + exI(n)) : '–'}</td></tr>`; }).join('');
+  const exOnly = [...XA.values()].filter(e => !names.some(n => nk(n) === nk(e.name)));
   const L = reps[fxRep], ords = L.filter(x => o(x) > 0), pus = L.filter(x => x.p2 > 0);
   const sO = ords.reduce((a, x) => a + o(x), 0), sP = pus.reduce((a, x) => a + x.p2, 0);
   const iO = ords.reduce((a, x) => a + o(x) * (+tar[x.cp] || 0), 0), iP = sP * tp;
@@ -328,11 +339,14 @@ function fxRender() {
     + `<tr class="sec"><td colspan="4">ENTREGAS PUDO <span style="font-weight:500">· tarifa única</span> <input class="inp tin" inputmode="decimal" data-tp="1" value="${F.tp ?? ''}" aria-label="Tarifa PUDO"></td></tr>` + pus.map(x => `<tr><td>PUDO · CP ${esc(x.cp)}</td><td>${fmt(x.p2)}</td><td>${tp ? eur(tp).replace(' €', '') : ''}</td><td>${tp ? eur(x.p2 * tp) : '–'}</td></tr>`).join('')
     + `<tr class="stt"><td>Subtotal PUDO</td><td>${fmt(sP)}</td><td></td><td>${iP ? eur(iP) : '–'}</td></tr>`
     + `<tr class="tot"><td>TOTAL ENTREGADO</td><td>${fmt(sO + sP)}</td><td></td><td>${(iO + iP) ? eur(iO + iP) : '–'}</td></tr>`;
+  const ex = exOf(fxRep), XT = x2Tar();
+  const det2 = ex ? `<tr class="sec"><td colspan="4">PESO Y RECOGIDAS</td></tr>` + [['Paquetes 10 a 20 kg', ex.p10, XT.p10], ['Paquetes de 20 kg o más', ex.p20, XT.p20], ['Recogidas', ex.rec, XT.rec]].filter(r => r[1]).map(r => `<tr><td>${r[0]}</td><td>${fmt(r[1])}</td><td>${eur(r[2]).replace(' €', '')}</td><td>${eur(r[1] * r[2])}</td></tr>`).join('')
+    + `<tr class="stt"><td>Subtotal peso y recogidas</td><td>${fmt(ex.p10 + ex.p20 + ex.rec)}</td><td></td><td>${eur(x2Imp(ex))}</td></tr><tr class="tot"><td>TOTAL A PAGAR</td><td></td><td></td><td>${eur(iO + iP + x2Imp(ex))}</td></tr>` : '';
   body.innerHTML = `<div class="kp"><div><b>${fmt(tO + tP)}</b>total entregado</div><div><b>${fmt(tO)}</b>ordinarias</div><div><b style="color:var(--org)">${fmt(tP)}</b>PUDO</div><div><b>${names.length}</b>repartidores</div></div>
   <div class="fxh"><h2>Resumen por repartidor</h2><button id="fxXls" class="pri">Descargar Excel</button></div>
-  <div class="fxw"><table><thead><tr><th>Repartidor</th><th>Ordinarias</th><th>PUDO</th><th>Total</th><th>Importe</th></tr></thead><tbody>${gen}</tbody></table></div>
+  <div class="fxw"><table><thead><tr><th>Repartidor</th><th>Ordinarias</th><th>PUDO</th><th>Total</th><th>Peso y recog.</th><th>Importe</th></tr></thead><tbody>${gen}</tbody></table></div>${exOnly.length ? `<p class="msg">Con peso o recogidas pero sin entregas en este Excel: ${exOnly.map(e => esc(e.name)).join(', ')}. Revisa la tabla de ID de empleado si el nombre no coincide.</p>` : ''}
   <div class="fxh"><h2>${esc(fxRep)}</h2><select id="fxSel" aria-label="Repartidor">${names.map(n => `<option${n === fxRep ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
-  <div class="fxw"><table><thead><tr><th>Concepto</th><th>Cantidad</th><th>Tarifa</th><th>Importe</th></tr></thead><tbody>${det}</tbody></table></div>
+  <div class="fxw"><table><thead><tr><th>Concepto</th><th>Cantidad</th><th>Tarifa</th><th>Importe</th></tr></thead><tbody>${det}${det2}</tbody></table></div>
   <p class="foot">Las tarifas se guardan por código postal y se reutilizan en todos los repartidores.</p>`;
 }
 function fxSheet(rep) {
@@ -353,6 +367,15 @@ function fxSheet(rep) {
     a.push(['Subtotal PUDO', { t: 'n', f: `SUM(B${r0}:B${r1})` }, '', { t: 'n', f: `SUM(D${r0}:D${r1})` }]);
   }
   a.push([], ['TOTAL ENTREGADO', { t: 'n', f: subs.map(r => 'B' + r).join('+') || '0' }, '', { t: 'n', f: subs.map(r => 'D' + r).join('+') || '0' }]);
+  const ex = x2Agg().get(nk(rep)), XT = x2Tar();
+  if (ex) {
+    const rT = a.length; a.push([], ['PESO Y RECOGIDAS', 'CANTIDAD', 'TARIFA', 'IMPORTE']);
+    const r0 = a.length + 1;
+    [['Paquetes 10 a 20 kg', ex.p10, XT.p10], ['Paquetes de 20 kg o más', ex.p20, XT.p20], ['Recogidas', ex.rec, XT.rec]].forEach(([c, n, p]) => { const r = a.length + 1; a.push([c, n, p, { t: 'n', f: `B${r}*C${r}` }]); });
+    const r1 = a.length, rs = a.length + 1;
+    a.push(['Subtotal peso y recogidas', { t: 'n', f: `SUM(B${r0}:B${r1})` }, '', { t: 'n', f: `SUM(D${r0}:D${r1})` }]);
+    a.push([], ['TOTAL A PAGAR', '', '', { t: 'n', f: `D${rT}+D${rs}` }]);
+  }
   const ws = XLSX.utils.aoa_to_sheet(a); ws['!cols'] = [{ wch: 28 }, { wch: 11 }, { wch: 10 }, { wch: 12 }];
   return ws;
 }
@@ -366,6 +389,7 @@ async function fxExport() {
     const w0 = XLSX.utils.aoa_to_sheet(res); w0['!cols'] = [{ wch: 28 }, { wch: 14 }, { wch: 9 }, { wch: 18 }, { wch: 15 }, { wch: 10 }, { wch: 15 }];
     XLSX.utils.book_append_sheet(wb, w0, 'Resumen');
     const used = new Set(['Resumen']);
+    if (S.x2) { x2Sheets(wb); ['resumen_peso_recogidas', 'detalle_pesados', 'detalle_recogidas'].forEach(n => used.add(n)); }
     [...new Set(F.rows.map(x => x.r))].forEach(rep => {
       let nm = rep.replace(/[\\\/?*\[\]:]/g, ' ').slice(0, 31) || 'Repartidor', i = 2;
       while (used.has(nm.toLowerCase()) || used.has(nm)) nm = nm.slice(0, 28) + ' ' + i++;
@@ -408,6 +432,92 @@ document.addEventListener('change', async e => {
     if (t.dataset.tar !== undefined) { S.fact.tar = S.fact.tar || {}; if (ok) S.fact.tar[t.dataset.tar] = v; else delete S.fact.tar[t.dataset.tar]; }
     else S.fact.tp = ok ? v : undefined;
     change();
+  }
+});
+
+/* ===== Peso y recogidas ===== */
+const X2DEF = { p10: 1, p20: 2, rec: 0.3 };
+const EMP0 = { '1791001524443': 'OPS Dani Juan Carlos @19', '1576538650988': 'OPS Dani @7', '1576538738275': 'OPS Carlos Cuadrado @12', '1576538942313': 'OPS Paco Juan Alberto @17', '1576538301910': 'OPS Luis Alcalá @11', '1576537537464': 'OPS Manuel Jesús Cañas', '1576538281217': 'OPS Dani J.C Ayudante @23', '1791001517443': 'OPS Diego Garcia @21', '1576538767905': 'OPS Mario Martin @15', '1576538277741': 'OPS Mario Miguel @14', '1576538163636': 'OPS Alberto @3', '1576538763590': 'OPS Pedro Ignacio Seur @9', '1576538136417': 'OPS Mario Antón @8', '1576538579128': 'OPS Dani Manu @6', '1576538709314': 'OPS Dani Jeremy @2' };
+const nk = s => String(s || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+const x2Tar = () => Object.assign({}, X2DEF, S.x2tar || {});
+const x2Emp = () => { const e = Object.assign({}, EMP0, S.emp || {}); Object.keys(e).forEach(k => { if (!e[k]) delete e[k]; }); return e; };
+const x2Name = id => x2Emp()[id] || '';
+const x2Imp = a => { const t = x2Tar(); return a.p10 * t.p10 + a.p20 * t.p20 + a.rec * t.rec; };
+function x2Agg() {
+  const m = new Map(); if (!S.x2 || !S.x2.rows) return m; const E = x2Emp();
+  S.x2.rows.forEach(x => { const nm = E[x.id] || ('ID ' + (x.id || 'sin ID')), k = nk(nm); let a = m.get(k); if (!a) { a = { name: nm, p10: 0, p20: 0, rec: 0 }; m.set(k, a); } a[x.k]++; });
+  return m;
+}
+const d2s = v => { if (v instanceof Date && !isNaN(v)) { const p = n => String(n).padStart(2, '0'); return `${v.getFullYear()}-${p(v.getMonth() + 1)}-${p(v.getDate())} ${p(v.getHours())}:${p(v.getMinutes())}`; } return String(v || '').slice(0, 16); };
+async function x2Read(f) {
+  await loadXLSX();
+  const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: true });
+  let rows = null, hi = -1;
+  for (const sn of wb.SheetNames) { const r = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: '' }); const i = r.slice(0, 5).findIndex(x => x.some(c => String(c).trim() === 'Peso (g)')); if (i >= 0) { rows = r; hi = i; break; } }
+  if (!rows) throw new Error('sin columna Peso (g)');
+  const H = rows[hi].map(c => String(c).trim()), col = (n, d) => { const i = H.indexOf(n); return i >= 0 ? i : d; };
+  const cA = col('Artículos de costos', 3), cW = col('Peso (g)', 16), cE = col('ID de empleado', 11), cT = col('Número del pedido de Wuliubao', 9), cF = col('Tiempo de nodo de servicio', 4), cC = col('Código postal internacional', 12);
+  const out = []; let n = 0;
+  rows.slice(hi + 1).forEach(r => {
+    const art = String(r[cA] || '').trim(); if (!art) return; n++;
+    const w = +r[cW] || 0; let k = null;
+    if (/recogida/i.test(art)) k = 'rec'; else if (w >= 20000) k = 'p20'; else if (w >= 10000) k = 'p10';
+    if (k) out.push({ k, id: String(r[cE] ?? '').trim().replace(/\.0+$/, ''), tr: String(r[cT] || '').trim(), f: d2s(r[cF]), cp: String(r[cC] || '').replace(/\.0+$/, ''), w });
+  });
+  return { rows: out, n };
+}
+function x2Render() {
+  const T = x2Tar(), tb = $('#x2Tar'); if (!tb) return;
+  if (!tb.dataset.done || document.activeElement?.dataset?.x2t === undefined) tb.innerHTML = [['p10', '10 a 20 kg'], ['p20', '20 kg o más'], ['rec', 'Recogida']].map(([k, l]) => `<label class="msg">${l} <input class="inp tin" inputmode="decimal" data-x2t="${k}" value="${String(T[k]).replace('.', ',')}"> €</label>`).join(''), tb.dataset.done = 1;
+  const body = $('#x2Body'), X = S.x2;
+  if (!X) { body.innerHTML = ''; return; }
+  const A = [...x2Agg().values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  const tot = A.reduce((s, a) => ({ p10: s.p10 + a.p10, p20: s.p20 + a.p20, rec: s.rec + a.rec }), { p10: 0, p20: 0, rec: 0 });
+  const E = x2Emp(), unk = [...new Set(X.rows.map(x => x.id))].filter(id => !E[id]);
+  body.innerHTML = `<div class="kp"><div><b>${fmt(tot.p10)}</b>paquetes 10–20 kg</div><div><b>${fmt(tot.p20)}</b>paquetes ≥ 20 kg</div><div><b>${fmt(tot.rec)}</b>recogidas</div><div><b>${eur(x2Imp(tot))}</b>total a pagar</div></div>
+  <p class="msg">${esc(X.src)} · ${fmt(X.n)} líneas revisadas.</p>
+  ${unk.length ? `<div class="alert"><b>${unk.length} ID de empleado sin nombre:</b> ${unk.map(id => esc(id || 'vacío')).join(', ')}. Ponles nombre en la tabla de abajo para asignarlos.</div>` : ''}
+  <div class="fxh"><h2>Peso y recogidas por repartidor</h2><button class="pri" id="x2Xls">Descargar Excel</button></div>
+  <div class="fxw"><table><thead><tr><th>Repartidor</th><th>10–20 kg</th><th>≥ 20 kg</th><th>Recogidas</th><th>Importe</th></tr></thead><tbody>${A.map(a => `<tr><td>${esc(a.name)}</td><td>${a.p10 ? `${fmt(a.p10)} · ${eur(a.p10 * T.p10)}` : '–'}</td><td>${a.p20 ? `${fmt(a.p20)} · ${eur(a.p20 * T.p20)}` : '–'}</td><td>${a.rec ? `${fmt(a.rec)} · ${eur(a.rec * T.rec)}` : '–'}</td><td class="pv">${eur(x2Imp(a))}</td></tr>`).join('')}
+  <tr class="tot"><td>TOTAL</td><td>${fmt(tot.p10)}</td><td>${fmt(tot.p20)}</td><td>${fmt(tot.rec)}</td><td>${eur(x2Imp(tot))}</td></tr></tbody></table></div>
+  <details style="margin-top:14px"${unk.length ? ' open' : ''}><summary class="msg" style="cursor:pointer">Tabla ID de empleado → repartidor (${Object.keys(E).length})</summary>
+  <div class="fxw"><table><thead><tr><th>ID de empleado</th><th>Repartidor</th></tr></thead><tbody>${[...unk.filter(Boolean), ...Object.keys(E)].map(id => `<tr><td>${esc(id)}</td><td><input class="inp" style="width:100%" data-empid="${esc(id)}" value="${esc(E[id] || '')}" placeholder="Nombre del repartidor"></td></tr>`).join('')}
+  <tr><td><input class="inp" id="x2NewId" inputmode="numeric" placeholder="Nuevo ID"></td><td><div class="row"><input class="inp" id="x2NewNm" placeholder="Nombre" style="flex:1"><button id="x2Add">Añadir</button></div></td></tr></tbody></table></div>
+  <p class="msg">El nombre debe coincidir con el del Excel de entregas para sumarse en la factura de cada repartidor.</p></details>`;
+}
+function x2Sheets(wb) {
+  const T = x2Tar(), A = [...x2Agg().values()].sort((a, b) => a.name.localeCompare(b.name, 'es')), E = x2Emp();
+  const res = [['LIQUIDACIÓN DE PAQUETES PESADOS Y RECOGIDAS'], [], ['Repartidor', 'Paq. 10-20 kg', 'Importe 10-20 kg (€)', 'Paq. >= 20 kg', 'Importe >= 20 kg (€)', 'Recogidas', 'Importe Recogidas (€)', 'TOTAL A PAGAR (€)'], ['Tarifas', '', T.p10, '', T.p20, '', T.rec, '']];
+  A.forEach(a => { const r = res.length + 1; res.push([a.name, a.p10, { t: 'n', f: `B${r}*$C$4` }, a.p20, { t: 'n', f: `D${r}*$E$4` }, a.rec, { t: 'n', f: `F${r}*$G$4` }, { t: 'n', f: `C${r}+E${r}+G${r}` }]); });
+  const e = res.length; res.push(['TOTAL GENERAL', ...['B', 'C', 'D', 'E', 'F', 'G', 'H'].map(c => ({ t: 'n', f: `SUM(${c}5:${c}${e})` }))]);
+  const w1 = XLSX.utils.aoa_to_sheet(res); w1['!cols'] = [{ wch: 30 }, { wch: 13 }, { wch: 18 }, { wch: 13 }, { wch: 18 }, { wch: 11 }, { wch: 20 }, { wch: 18 }];
+  const nm = x => E[x.id] || ('ID ' + x.id);
+  const P = S.x2.rows.filter(x => x.k !== 'rec'), Rc = S.x2.rows.filter(x => x.k === 'rec');
+  const w2 = XLSX.utils.aoa_to_sheet([['#', 'Repartidor', 'ID Empleado', 'Tracking', 'Fecha Servicio', 'Código Postal', 'Tramo', 'Peso (g)', 'Importe (€)'], ...P.map((x, i) => [i + 1, nm(x), x.id, x.tr, x.f, x.cp, x.k === 'p20' ? '20 kg o más' : '10 a 20 kg', x.w, x.k === 'p20' ? T.p20 : T.p10])]);
+  w2['!cols'] = [{ wch: 5 }, { wch: 30 }, { wch: 15 }, { wch: 22 }, { wch: 17 }, { wch: 12 }, { wch: 12 }, { wch: 9 }, { wch: 10 }];
+  const w3 = XLSX.utils.aoa_to_sheet([['#', 'Repartidor', 'ID Empleado', 'Tracking', 'Fecha Servicio', 'Concepto', 'Peso (g)', 'Importe (€)'], ...Rc.map((x, i) => [i + 1, nm(x), x.id, x.tr, x.f, 'Tarifa de recogida (logística inversa)', x.w, T.rec])]);
+  w3['!cols'] = [{ wch: 5 }, { wch: 30 }, { wch: 15 }, { wch: 22 }, { wch: 17 }, { wch: 36 }, { wch: 9 }, { wch: 10 }];
+  XLSX.utils.book_append_sheet(wb, w1, 'Resumen_Peso_Recogidas'); XLSX.utils.book_append_sheet(wb, w2, 'Detalle_Pesados'); XLSX.utils.book_append_sheet(wb, w3, 'Detalle_Recogidas');
+}
+document.addEventListener('change', async e => {
+  const t = e.target;
+  if (t.id === 'x2File') {
+    const f = t.files[0]; t.value = ''; if (!f) return;
+    const msg = $('#x2Msg'); msg.className = 'msg'; msg.textContent = 'Leyendo la liquidación…';
+    try { const r = await x2Read(f); S.x2 = { rows: r.rows, n: r.n, src: f.name }; msg.textContent = `${f.name}: ${fmt(r.rows.filter(x => x.k !== 'rec').length)} pesados y ${fmt(r.rows.filter(x => x.k === 'rec').length)} recogidas.`; change(); }
+    catch (err) { msg.className = 'msg err'; msg.textContent = 'No pude leer el archivo. Debe tener la columna "Peso (g)".'; }
+  }
+  else if (t.dataset.x2t) { const v = parseFloat(t.value.replace(',', '.')); S.x2tar = Object.assign({}, S.x2tar || {}, { [t.dataset.x2t]: isNaN(v) ? X2DEF[t.dataset.x2t] : v }); $('#x2Tar').dataset.done = ''; change(); }
+  else if (t.dataset.empid !== undefined) { S.emp = Object.assign({}, S.emp || {}, { [t.dataset.empid]: t.value.trim() }); change(); }
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'x2Clear') { S.x2 = null; $('#x2Msg').textContent = 'Vaciado.'; change(); }
+  else if (b.id === 'x2Add') { const id = $('#x2NewId').value.trim(), n = $('#x2NewNm').value.trim(); if (!id || !n) return; S.emp = Object.assign({}, S.emp || {}, { [id]: n }); change(); }
+  else if (b.id === 'x2Xls') {
+    try { await loadXLSX(); const wb = XLSX.utils.book_new(); x2Sheets(wb); const data = new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }));
+      await downloads.save({ filename: `PESO_RECOGIDAS_${S.fecha || 'periodo'}.xlsx`, data: new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }) }); }
+    catch (err) { b.textContent = 'No se pudo descargar'; setTimeout(() => { b.textContent = 'Descargar Excel'; }, 2500); }
   }
 });
 
