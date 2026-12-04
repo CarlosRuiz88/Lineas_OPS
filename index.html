@@ -117,7 +117,7 @@ td.nn{color:var(--org);font-weight:600}
 <header class="band"><div class="wrap">
   <div class="top">
     <div><h1>Líneas OPS</h1><div class="sub">CAINIAO - OPS · reparto por línea y responsable</div></div>
-    <label class="date">Datos del <input type="date" id="fecha"></label>
+    <div class="date">Hoy, <b id="fecha"></b></div>
   </div>
   <div class="ub" id="ub" hidden><span id="ubMail"></span><span id="ubSync"></span><button id="ubUsers" hidden>Usuarios</button><button id="ubOut">Salir</button></div>
 <div class="tabs"><button class="on" data-tab="prev">Previsión</button><button data-tab="fact">Facturación</button><button data-tab="pay">Pagos</button></div></div></header>
@@ -257,6 +257,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const fmt = n => Number(n || 0).toLocaleString('es-ES');
 const sum = (cps, d) => cps.reduce((a, c) => a + (d[c] || 0), 0);
 
+function hoy() { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; }
 function parse(t) {
   const out = {}; let m;
   const re = /(?<!\d)(\d{5})(?!\d)\s*(?:\(\s*(\d{1,5})\s*\)|[\t ;:,|=]+(\d{1,4})(?!\d))/g;
@@ -266,7 +267,8 @@ function parse(t) {
 function assigned() { const s = new Set(); S.lineas.forEach(l => l.cps.forEach(c => s.add(c))); return s; }
 
 function render() {
-  $('#fecha').value = S.fecha || '';
+  S.fecha = hoy();
+  $('#fecha').textContent = new Date(S.fecha + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'numeric' });
   const A = S.alm || {}, N = S.nue || {};
   const tA = Object.values(A).reduce((a, b) => a + b, 0), tN = Object.values(N).reduce((a, b) => a + b, 0);
   $('#kA').textContent = fmt(tA); $('#kN').textContent = fmt(tN); $('#kT').textContent = fmt(tA + tN);
@@ -657,7 +659,8 @@ document.querySelectorAll('.box[data-k]').forEach(box => {
   };
 });
 
-$('#fecha').onchange = e => { S.fecha = e.target.value; change(); };
+setInterval(() => { if (S.fecha !== hoy()) render(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.fecha !== hoy()) render(); });
 $('#edit').onclick = () => { editing = !editing; render(); };
 $('#saveBtn').onclick = save;
 $('#addLineBtn').onclick = () => { const v = $('#newLine').value.trim(); if (!v) return; S.lineas.push({ id: 'l' + Date.now(), nombre: v, resp: '', cps: [] }); $('#newLine').value = ''; change(); };
