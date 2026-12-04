@@ -696,12 +696,15 @@ $('#copy').onclick = async () => {
 
 async function makeImage(tot) {
   try { await document.fonts.ready; } catch (e) {}
-  const A = S.alm || {}, N = S.nue || {}, W = 1920, M = 40, GAP = 20, RH = 36, HH = tot ? 88 : 104, TH = 34;
+  const A = S.alm || {}, N = S.nue || {}, W = 2200, M = 40, GAP = 20, RH = 36, HH = tot ? 88 : 116, TH = 34, NC = 5, CW = (W - 2 * M - (NC - 1) * GAP) / NC;
   const CF = '"Barlow Condensed", Barlow, Arial, sans-serif', BF = 'Barlow, Arial, sans-serif';
   const cards = S.lineas.map(l => ({ l, a: sum(l.cps, A), n: sum(l.cps, N), h: HH + TH + l.cps.length * RH + 12 }));
-  let NC = 3, CW, cols, pos;
-  const lay = () => { CW = (W - 2 * M - (NC - 1) * GAP) / NC; cols = Array(NC).fill(170); pos = []; cards.forEach(c => { const k = cols.indexOf(Math.min(...cols)); pos.push([M + k * (CW + GAP), cols[k]]); cols[k] += c.h + GAP; }); };
-  lay(); while (Math.max(...cols) + 50 > W * 0.62 && NC < 4) { NC++; lay(); }
+  // columnas en orden de línea (de arriba abajo y de izquierda a derecha), lo más igualadas posible
+  const fits = lim => { let n = 1, h = 0; for (const c of cards) { const d = c.h + GAP; if (h && h + d > lim) { n++; h = 0; } h += d; } return n <= NC; };
+  let lo = Math.max(...cards.map(c => c.h + GAP)), hi = cards.reduce((s, c) => s + c.h + GAP, 0);
+  while (lo < hi) { const m = Math.floor((lo + hi) / 2); if (fits(m)) hi = m; else lo = m + 1; }
+  const cols = Array(NC).fill(170), pos = []; let k = 0, h = 0;
+  cards.forEach(c => { const d = c.h + GAP; if (h && h + d > lo && k < NC - 1) { k++; h = 0; } pos.push([M + k * (CW + GAP), cols[k]]); cols[k] += d; h += d; });
   const H = Math.max(...cols) + 50;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const g = cv.getContext('2d');
@@ -722,7 +725,7 @@ async function makeImage(tot) {
     g.textAlign = 'right';
     if (!tot) {
       g.fillStyle = '#1d4e89'; g.font = `700 52px ${CF}`; g.fillText(fmt(c.a + c.n), R, y + 56);
-      g.fillStyle = '#5b6b80'; g.font = `500 18px ${BF}`; g.fillText(`${fmt(c.a)} alm. + ${fmt(c.n)} llegan`, R, y + 84);
+      g.fillStyle = '#5b6b80'; g.font = `500 18px ${BF}`; g.textAlign = 'left'; g.fillText(`${fmt(c.a)} alm. + ${fmt(c.n)} llegan`, x + p, y + 98);
     }
     g.textAlign = 'left';
     g.font = `600 16px ${BF}`; g.fillStyle = '#5b6b80';
