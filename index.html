@@ -182,9 +182,11 @@ td.nn{color:var(--org);font-weight:600}
     <div class="imp">
       <div class="box">
         <h3>1 · Reporte LDS <small id="pyLdsInfo">sin cargar</small></h3>
-        <div class="msg">LDS → Despacho → Lista de tareas. Filtra por "tiempo de tarea completada" (18:00:00 del primer día a 17:59:59 del último), por DSP y por "Delivered".</div>
+        <div class="msg">LDS → Despacho → Lista de tareas, tal cual sale (Delivered y vuestro DSP). El periodo se filtra aquí por la fecha de entrega (columna AE): de las 18:00:00 del día anterior al primero a las 17:59:59 del último.</div>
         <div class="row"><label class="btn pri">Subir Excel LDS<input type="file" id="pyLds" accept=".xlsx,.xls,.csv"></label>
-          <label class="msg">Columna ID <select id="pyLdsCol"></select></label><label class="msg">Tipo <select id="pyTipoCol"></select></label></div>
+          <label class="msg">Columna ID <select id="pyLdsCol"></select></label><label class="msg">Tipo <select id="pyTipoCol"></select></label><label class="msg">Fecha entrega <select id="pyAeCol"></select></label></div>
+        <div class="row" id="pyPer" hidden><span class="msg">Periodo: desde el</span><input class="inp" type="date" id="pyDesde"><span class="msg">a las 18:00:00 hasta el</span><input class="inp" type="date" id="pyHasta"><span class="msg">a las 17:59:59</span></div>
+        <div class="msg" id="pyPerInfo"></div>
       </div>
       <div class="box">
         <h3>2 · Reporte de Finanzas <small id="pyFinInfo">sin cargar</small></h3>
@@ -547,7 +549,7 @@ async function pyRead(f) {
   await loadXLSX();
   const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
   const ws = wb.Sheets[wb.SheetNames[0]];
-  return XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
+  return XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' }).filter(r => r.some(c => String(c).trim() !== ''));
 }
 function pyReady() { $('#pyRun').disabled = !(PY.lds && PY.fin); }
 document.addEventListener('change', async e => {
@@ -558,25 +560,49 @@ document.addEventListener('change', async e => {
   try {
     const rows = await pyRead(f); const w = Math.max(0, ...rows.slice(0, 50).map(r => r.length));
     PY[k] = { rows, name: f.name };
-    if (k === 'lds') { pyCols($('#pyLdsCol'), w, 1); pyCols($('#pyTipoCol'), w, 7); } else pyCols($('#pyFinCol'), w, 9);
+    if (k === 'lds') { pyCols($('#pyLdsCol'), w, 1); pyCols($('#pyTipoCol'), w, 7); pyCols($('#pyAeCol'), w, 30); pyPeriodo(); } else pyCols($('#pyFinCol'), w, 9);
     info.textContent = `${f.name} · ${fmt(Math.max(0, rows.length - 1))} filas`;
   } catch (err) { info.textContent = 'no se pudo leer'; }
   pyReady();
 });
-pyCols($('#pyLdsCol'), 12, 1); pyCols($('#pyTipoCol'), 12, 7); pyCols($('#pyFinCol'), 12, 9);
+pyCols($('#pyLdsCol'), 12, 1); pyCols($('#pyTipoCol'), 12, 7); pyCols($('#pyAeCol'), 31, 30); pyCols($('#pyFinCol'), 12, 9);
+function aeKey(v) {
+  const s = String(v ?? '').trim(); let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (!m) { m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})(?:,?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/); if (!m) return ''; m = [m[0], m[3].length === 2 ? '20' + m[3] : m[3], m[2], m[1], m[4], m[5], m[6]]; }
+  const p = x => String(x || 0).padStart(2, '0');
+  return `${m[1]}-${p(m[2])}-${p(m[3])} ${p(m[4])}:${p(m[5])}:${p(m[6])}`;
+}
+const addDays = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+function pyPeriodo() {
+  if (!PY.lds) return; const ca = +$('#pyAeCol').value, cnt = {};
+  PY.lds.rows.slice(1).forEach(r => { const k = aeKey(r[ca]); if (k) { const c = addDays(k.slice(0, 10), k.slice(11) >= '18:00:00' ? 1 : 0).slice(0, 7); cnt[c] = (cnt[c] || 0) + 1; } });
+  const mes = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+  if (!mes) { $('#pyPer').hidden = true; $('#pyPerInfo').textContent = 'No encuentro fechas de entrega en esa columna: se comprobará todo el archivo.'; return; }
+  const [y, mo] = mes.split('-').map(Number), last = new Date(y, mo, 0).getDate();
+  $('#pyDesde').value = addDays(`${mes}-01`, -1); $('#pyHasta').value = `${mes}-${String(last).padStart(2, '0')}`;
+  $('#pyPer').hidden = false; pyPerInfo();
+}
+function pyRango() { return [$('#pyDesde').value + ' 18:00:00', $('#pyHasta').value + ' 17:59:59']; }
+function pyPerInfo() {
+  if (!PY.lds || $('#pyPer').hidden) return; const ca = +$('#pyAeCol').value, [d, h] = pyRango(); let dentro = 0, fuera = 0;
+  PY.lds.rows.slice(1).forEach(r => { if (!String(r[+$('#pyLdsCol').value] || '').trim()) return; const k = aeKey(r[ca]); if (k && (k < d || k > h)) fuera++; else dentro++; });
+  $('#pyPerInfo').textContent = `${fmt(dentro)} entregas dentro del periodo${fuera ? ` · ${fmt(fuera)} fuera (no se comprueban)` : ''}.`;
+}
+document.addEventListener('change', e => { const id = e.target.id; if (id === 'pyAeCol') pyPeriodo(); else if (id === 'pyDesde' || id === 'pyHasta' || id === 'pyLdsCol') pyPerInfo(); });
 $('#pyRun').onclick = () => {
   const ci = +$('#pyLdsCol').value, ct = +$('#pyTipoCol').value, cf = +$('#pyFinCol').value;
   const paid = new Set(); PY.fin.rows.forEach(r => { const id = pyId(r[cf]); if (id) paid.add(id); });
-  const seen = new Set(), no = []; let n = 0, okP = 0, okD = 0, dup = 0;
+  const seen = new Set(), no = [], ca = +$('#pyAeCol').value, per = !$('#pyPer').hidden, [d0, d1] = pyRango(); let n = 0, okP = 0, okD = 0, dup = 0, fuera = 0;
   PY.lds.rows.slice(1).forEach(r => {
     const id = pyId(r[ci]); if (!id) return;
+    if (per) { const k = aeKey(r[ca]); if (k && (k < d0 || k > d1)) { fuera++; return; } }
     if (seen.has(id)) { dup++; return; } seen.add(id); n++;
     const tipo = String(r[ct] || '').trim().toUpperCase();
     if (paid.has(id)) { if (tipo === 'PUDO') okP++; else okD++; }
-    else no.push({ id, t: tipo, r: String(r[8] || '').trim(), cp: pyId(r[15]), f: String(r[30] || '').trim().slice(0, 16) });
+    else no.push({ id, t: tipo, r: String(r[8] || '').trim(), cp: pyId(r[15]), f: aeKey(r[ca]).slice(0, 16) || String(r[ca] || '').trim().slice(0, 16) });
   });
   const extra = [...paid].filter(id => !seen.has(id) && id.length > 4 && /\d/.test(id)).length;
-  S.pagos = { fecha: new Date().toISOString().slice(0, 10), lds: PY.lds.name, fin: PY.fin.name, n, okP, okD, dup, extra, nNo: no.length, no: no.slice(0, 3000) };
+  S.pagos = { fecha: new Date().toISOString().slice(0, 10), per: per ? [d0, d1] : null, fuera, lds: PY.lds.name, fin: PY.fin.name, n, okP, okD, dup, extra, nNo: no.length, no: no.slice(0, 3000) };
   $('#pyMsg').className = 'msg'; $('#pyMsg').textContent = `Comprobados ${fmt(n)} paquetes de LDS contra ${fmt(paid.size)} de Finanzas.`;
   pyFilter = 'todos'; change();
 };
@@ -589,7 +615,7 @@ function payRender() {
   const list = no.filter(x => (pyFilter === 'todos' || (pyFilter === 'PUDO' ? x.t === 'PUDO' : x.t !== 'PUDO')) && (!pyQ || (x.id + ' ' + x.r + ' ' + x.cp).toLowerCase().includes(pyQ)));
   const pct = P.n ? (100 * (P.n - P.nNo) / P.n).toLocaleString('es-ES', { maximumFractionDigits: 1 }) : '0';
   body.innerHTML = `<div class="kp"><div><b style="color:var(--org)">${fmt(P.nNo)}</b>no pagados</div><div><b style="color:var(--org)">${fmt(nP)}</b>no pagados PUDO</div><div><b style="color:var(--org)">${fmt(nD)}</b>no pagados a puerta</div><div><b>${fmt(P.n - P.nNo)}</b>pagados (${pct} %)</div><div><b>${fmt(P.n)}</b>entregados LDS</div></div>
-  <p class="msg">Comprobado el ${esc(P.fecha.split('-').reverse().join('/'))} · LDS: ${esc(P.lds)} · Finanzas: ${esc(P.fin)}${P.dup ? ` · ${fmt(P.dup)} IDs repetidos en LDS ignorados` : ''}${P.extra ? ` · ${fmt(P.extra)} IDs pagados que no están en este LDS` : ''}${P.nNo > no.length ? ` · se muestran los primeros ${fmt(no.length)}` : ''}.</p>
+  <p class="msg">Comprobado el ${esc(P.fecha.split('-').reverse().join('/'))}${P.per ? ` · periodo ${esc(P.per[0].slice(0, 16))} a ${esc(P.per[1].slice(0, 16))}` : ''}${P.fuera ? ` (${fmt(P.fuera)} entregas fuera del periodo descartadas)` : ''} · LDS: ${esc(P.lds)} · Finanzas: ${esc(P.fin)}${P.dup ? ` · ${fmt(P.dup)} IDs repetidos en LDS ignorados` : ''}${P.extra ? ` · ${fmt(P.extra)} IDs pagados que no están en este LDS` : ''}${P.nNo > no.length ? ` · se muestran los primeros ${fmt(no.length)}` : ''}.</p>
   <div class="fxh"><h2>Paquetes no pagados</h2><div class="row"><select id="pySel" aria-label="Filtrar tipo"><option value="todos"${pyFilter === 'todos' ? ' selected' : ''}>Todos</option><option value="PUDO"${pyFilter === 'PUDO' ? ' selected' : ''}>PUDO</option><option value="TO_DOOR"${pyFilter === 'TO_DOOR' ? ' selected' : ''}>A puerta</option></select><input class="inp" id="pyQ" placeholder="Buscar ID, repartidor o CP" value="${esc(pyQ)}"><button id="pyCopy">Copiar IDs</button><button class="pri" id="pyXls">Descargar Excel</button></div></div>
   ${no.length ? `<div class="fxw"><table><thead><tr><th>ID paquete</th><th>Tipo</th><th>Repartidor</th><th>CP</th><th>Entregado</th></tr></thead><tbody>${list.slice(0, 500).map(x => `<tr><td>${esc(x.id)}</td><td>${x.t === 'PUDO' ? 'PUDO' : 'Puerta'}</td><td>${esc(x.r || '—')}</td><td>${esc(x.cp || '—')}</td><td>${esc(x.f || '—')}</td></tr>`).join('')}</tbody></table></div>${list.length > 500 ? `<p class="msg">Mostrando 500 de ${fmt(list.length)}. Descarga el Excel para verlos todos.</p>` : ''}` : '<p class="msg">Todos los paquetes de LDS aparecen pagados. 🎉</p>'}`;
 }
