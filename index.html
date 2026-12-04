@@ -190,7 +190,7 @@ td.nn{color:var(--org);font-weight:600}
       </div>
       <div class="box">
         <h3>2 · Reporte de Finanzas <small id="pyFinInfo">sin cargar</small></h3>
-        <div class="msg">El archivo que os pasa Finanzas con los paquetes pagados.</div>
+        <div class="msg">El archivo de Finanzas tal cual llega (CSV o Excel, sin traducir). Se usa la columna "Número del pedido de Wuliubao" (J).</div>
         <div class="row"><label class="btn pri">Subir Excel Finanzas<input type="file" id="pyFin" accept=".xlsx,.xls,.csv"></label>
           <label class="msg">Columna ID <select id="pyFinCol"></select></label></div>
       </div>
@@ -447,7 +447,7 @@ document.addEventListener('change', async e => {
     const msg = $('#fxMsg'); msg.className = 'msg'; msg.textContent = 'Leyendo el archivo…';
     try {
       await loadXLSX();
-      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+      const wb = await readWB(f);
       const ws = wb.Sheets[wb.SheetNames.includes('Datos') ? 'Datos' : wb.SheetNames[0]];
       fxApply(XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' }), f.name);
     } catch (err) { msg.className = 'msg err'; msg.textContent = 'No pude leer el archivo.'; }
@@ -477,7 +477,7 @@ function x2Agg() {
 const d2s = v => { if (v instanceof Date && !isNaN(v)) { const p = n => String(n).padStart(2, '0'); return `${v.getFullYear()}-${p(v.getMonth() + 1)}-${p(v.getDate())} ${p(v.getHours())}:${p(v.getMinutes())}`; } return String(v || '').slice(0, 16); };
 async function x2Read(f) {
   await loadXLSX();
-  const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: true });
+  const wb = await readWB(f, { cellDates: true });
   let rows = null, hi = -1;
   for (const sn of wb.SheetNames) { const r = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: '' }); const i = r.slice(0, 5).findIndex(x => x.some(c => String(c).trim() === 'Peso (g)')); if (i >= 0) { rows = r; hi = i; break; } }
   if (!rows) throw new Error('sin columna Peso (g)');
@@ -487,8 +487,8 @@ async function x2Read(f) {
   rows.slice(hi + 1).forEach(r => {
     const art = String(r[cA] || '').trim(); if (!art) return; n++;
     const w = +r[cW] || 0; let k = null;
-    if (/recogida/i.test(art)) k = 'rec'; else if (w >= 20000) k = 'p20'; else if (w >= 10000) k = 'p10';
-    if (k) out.push({ k, id: String(r[cE] ?? '').trim().replace(/\.0+$/, ''), tr: String(r[cT] || '').trim(), f: d2s(r[cF]), cp: String(r[cC] || '').replace(/\.0+$/, ''), w });
+    if (/recogida|逆向|揽收/i.test(art)) k = 'rec'; else if (w >= 20000) k = 'p20'; else if (w >= 10000) k = 'p10';
+    if (k) out.push({ k, id: String(r[cE] ?? '').trim().replace(/\.0+$/, ''), tr: String(r[cT] || '').trim().replace(/^'+/, ''), f: d2s(r[cF]), cp: String(r[cC] || '').replace(/\.0+$/, ''), w });
   });
   return { rows: out, n };
 }
@@ -543,11 +543,11 @@ document.addEventListener('click', async e => {
 /* ===== Pagos ===== */
 const PY = { lds: null, fin: null };
 const colL = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; };
-const pyId = v => String(v ?? '').trim().replace(/\.0+$/, '');
+const pyId = v => String(v ?? '').trim().replace(/^'+/, '').replace(/\.0+$/, '');
 function pyCols(sel, n, def) { const cur = sel.value ? +sel.value : def; sel.innerHTML = Array.from({ length: Math.max(n, def + 1) }, (_, i) => `<option value="${i}"${i === cur ? ' selected' : ''}>${colL(i)}</option>`).join(''); }
 async function pyRead(f) {
   await loadXLSX();
-  const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+  const wb = await readWB(f);
   const ws = wb.Sheets[wb.SheetNames[0]];
   return XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' }).filter(r => r.some(c => String(c).trim() !== ''));
 }
@@ -560,7 +560,9 @@ document.addEventListener('change', async e => {
   try {
     const rows = await pyRead(f); const w = Math.max(0, ...rows.slice(0, 50).map(r => r.length));
     PY[k] = { rows, name: f.name };
-    if (k === 'lds') { pyCols($('#pyLdsCol'), w, 1); pyCols($('#pyTipoCol'), w, 7); pyCols($('#pyAeCol'), w, 30); pyPeriodo(); } else pyCols($('#pyFinCol'), w, 9);
+    const hdr = (rows[0] || []).map(c => String(c).trim()), hi = n => hdr.indexOf(n);
+    if (k === 'fin' && hi('Número del pedido de Wuliubao') >= 0) { $('#pyFinCol').value = ''; pyCols($('#pyFinCol'), w, hi('Número del pedido de Wuliubao')); }
+    if (k === 'lds') { pyCols($('#pyLdsCol'), w, 1); pyCols($('#pyTipoCol'), w, 7); pyCols($('#pyAeCol'), w, 30); pyPeriodo(); } else if (hi('Número del pedido de Wuliubao') < 0) pyCols($('#pyFinCol'), w, 9);
     info.textContent = `${f.name} · ${fmt(Math.max(0, rows.length - 1))} filas`;
   } catch (err) { info.textContent = 'no se pudo leer'; }
   pyReady();
@@ -803,6 +805,11 @@ $('#ovCp').onclick = async () => {
   setTimeout(() => b.textContent = 'Copiar imagen', 2500);
 };
 
+async function readWB(f, o = {}) {
+  await loadXLSX();
+  if (/\.(csv|txt)$/i.test(f.name)) { const txt = (await f.text()).replace(/^\uFEFF/, ''); return XLSX.read(txt, Object.assign({ type: 'string', raw: false }, o)); }
+  return XLSX.read(await f.arrayBuffer(), Object.assign({ type: 'array' }, o));
+}
 function loadXLSX() {
   return window.XLSX ? Promise.resolve() : new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
 }
