@@ -2,36 +2,50 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function mail() { return request.auth.token.email.lower(); }
+    function okUser() {
+      return request.auth != null
+        && (request.auth.token.email_verified == true || request.auth.token.firebase.sign_in_provider == 'password');
+    }
+
+    // ---------- Versión actual (una sola empresa) ----------
     function accesoPath() { return /databases/$(database)/documents/app/acceso; }
     function acceso() { return get(accesoPath()).data; }
-    function esAdmin() { return request.auth != null && request.auth.token.email_verified == true && mail() == acceso().admin; }
-    function autorizado() {
-      return request.auth != null
-        && (request.auth.token.email_verified == true || request.auth.token.firebase.sign_in_provider == 'password')
-        && (mail() == acceso().admin || mail() in acceso().editores);
-    }
-    // Quién tiene acceso: el primero que entra queda como administrador
+    function esAdmin() { return okUser() && mail() == acceso().admin; }
+    function autorizado() { return okUser() && (mail() == acceso().admin || mail() in acceso().editores); }
     match /app/acceso {
       allow read: if request.auth != null && (!exists(accesoPath()) || autorizado());
       allow create: if request.auth != null && request.auth.token.email_verified == true
-        && !exists(accesoPath())
-        && request.resource.data.admin == mail()
-        && request.resource.data.editores == [];
+        && !exists(accesoPath()) && request.resource.data.admin == mail() && request.resource.data.editores == [];
       allow update: if exists(accesoPath()) && esAdmin()
+        && request.resource.data.admin == resource.data.admin && request.resource.data.editores is list;
+    }
+    match /app/estado { allow read, write: if exists(accesoPath()) && autorizado(); }
+    match /app/presencia { allow read, write: if exists(accesoPath()) && autorizado(); }
+    match /app/privado { allow read, write: if exists(accesoPath()) && esAdmin(); }
+
+    // ---------- Multiempresa ----------
+    // Superadministrador de la plataforma = administrador de app/acceso
+    function sa() { return exists(accesoPath()) && esAdmin(); }
+    function emp(e) { return get(/databases/$(database)/documents/empresas/$(e)).data; }
+    function adminE(e) { return okUser() && mail() == emp(e).admin; }
+    function miembro(e) { return okUser() && (mail() == emp(e).admin || mail() in emp(e).editores); }
+
+    match /empresas/{e} {
+      allow read: if sa() || miembro(e);
+      allow create, delete: if sa();
+      allow update: if sa() || (adminE(e)
         && request.resource.data.admin == resource.data.admin
-        && request.resource.data.editores is list;
+        && request.resource.data.editores is list);
+      // estado y presencia: todos los usuarios de la empresa; privado (rentabilidad): solo su administrador
+      match /datos/{d} {
+        allow read, write: if sa() || (d == 'privado' && adminE(e)) || (d != 'privado' && miembro(e));
+      }
     }
-    // Datos compartidos (previsión, facturación, pagos): administrador y editores
-    match /app/estado {
-      allow read, write: if exists(accesoPath()) && autorizado();
-    }
-    // Quién está conectado
-    match /app/presencia {
-      allow read, write: if exists(accesoPath()) && autorizado();
-    }
-    // Rentabilidad (ingresos): solo el administrador
-    match /app/privado {
-      allow read, write: if exists(accesoPath()) && esAdmin();
+    // A qué empresa pertenece cada usuario
+    match /miembros/{m} {
+      allow read: if sa() || (okUser() && m == mail());
+      allow create: if sa() || adminE(request.resource.data.eid);
+      allow update, delete: if sa() || adminE(resource.data.eid);
     }
   }
 }

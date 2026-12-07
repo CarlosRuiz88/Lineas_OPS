@@ -122,11 +122,11 @@ td.nn{color:var(--org);font-weight:600}
 <body>
 <header class="band"><div class="wrap">
   <div class="top">
-    <div class="brand"><img class="logo" src="logo.png" alt="OPS Europe Logistics"><div><h1>OPS Europe Logistics, SL</h1><div class="sub">CAINIAO - OPS · reparto por línea y responsable</div></div></div>
+    <div class="brand"><img class="logo" id="bLogo" src="logo.png" alt="Logo de la empresa"><div><h1 id="bName">OPS Europe Logistics, SL</h1><div class="sub"><span id="bEtq">CAINIAO - OPS</span> · reparto por línea y responsable</div></div></div>
     <div class="date">Hoy, <b id="fecha"></b></div>
   </div>
-  <div class="ub" id="ub" hidden><span class="on-list" id="ubOn"></span><span id="ubMail"></span><span id="ubSync"></span><button id="ubUsers" hidden>Usuarios</button><button id="ubOut">Salir</button></div>
-<div class="tabs"><button class="on" data-tab="prev">Previsión</button><button data-tab="fact">Facturación</button><button data-tab="pay">Pagos</button><button data-tab="rent" id="tabRent" hidden>Rentabilidad</button></div></div></header>
+  <div class="ub" id="ub" hidden><span class="on-list" id="ubOn"></span><span id="ubMail"></span><span id="ubSync"></span><select id="ubEmp" hidden aria-label="Empresa" style="min-height:34px;font-size:14px"></select><button id="ubEmps" hidden>Empresas</button><button id="ubUsers" hidden>Usuarios</button><button id="ubOut">Salir</button></div>
+<div class="tabs"><button class="on" data-tab="prev">Previsión</button><button data-tab="fact">Facturación</button><button data-tab="pay">Pagos</button><button data-tab="rent" id="tabRent" hidden>Rentabilidad</button><button data-tab="conf" id="tabConf" hidden>Configuración</button></div></div></header>
 
 <main class="band" style="padding-top:0"><div class="wrap"><div id="secPrev">
   <section class="panel">
@@ -206,6 +206,46 @@ td.nn{color:var(--org);font-weight:600}
   </section>
   <div id="pyBody"></div>
 </div>
+<div id="secConf" hidden>
+  <section class="panel">
+    <h2>Configuración de la empresa</h2>
+    <div class="msg">Solo para el administrador de la empresa. Todo lo que se configure aquí lo ven y usan solo los usuarios de esta empresa.</div>
+    <div class="imp">
+      <div class="box">
+        <h3>Datos de la empresa</h3>
+        <label class="lbl">Nombre de la empresa<input class="inp" id="cfNom"></label>
+        <label class="lbl">Cliente / etiqueta (aparece en la cabecera y en las imágenes)<input class="inp" id="cfEtq" placeholder="CAINIAO"></label>
+        <div class="row"><img id="cfLogoPrev" alt="" style="height:56px;border-radius:8px;background:#fff" hidden><label class="btn">Subir logo<input type="file" id="cfLogo" accept="image/*"></label><button id="cfLogoDel">Quitar logo</button></div>
+        <div class="row"><button class="pri" id="cfSave">Guardar datos</button><span class="msg" id="cfMsg"></span></div>
+      </div>
+      <div class="box">
+        <h3>Importar listas</h3>
+        <div class="msg"><b>Líneas (rutas):</b> Excel con columnas Línea, Responsable y CP (una fila por código postal). Sustituye las líneas actuales.</div>
+        <div class="row"><label class="btn pri">Importar líneas<input type="file" id="cfLin" accept=".xlsx,.xls,.csv"></label><button id="cfLinT">Descargar plantilla</button></div>
+        <div class="msg"><b>Repartidores:</b> Excel con columnas ID de empleado y Nombre (como aparecen en la liquidación y en LDS).</div>
+        <div class="row"><label class="btn pri">Importar repartidores<input type="file" id="cfRep" accept=".xlsx,.xls,.csv"></label><button id="cfRepT">Descargar plantilla</button></div>
+        <div class="msg"><b>Precios por CP:</b> Excel con columnas CP y Precio (sin IVA). También en Facturación.</div>
+        <div class="row"><label class="btn pri">Importar precios<input type="file" id="cfPre" accept=".xlsx,.xls,.csv"></label><button id="cfPreT">Descargar plantilla</button></div>
+        <div class="msg" id="cfImpMsg" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px"><button id="cfUsers">Gestionar usuarios</button></div>
+    <div class="msg" id="cfResumen" style="margin-top:8px"></div>
+  </section>
+</div>
+<div class="ov" id="eDlg" hidden><div class="dlg" role="dialog" aria-modal="true" aria-label="Empresas" style="max-width:640px">
+  <h2 style="margin:0">Empresas de la plataforma</h2>
+  <div class="msg">Solo tú (superadministrador) ves este panel. Cada empresa tiene sus propios datos, usuarios y configuración.</div>
+  <div id="eList"></div>
+  <h3 style="margin:8px 0 0">Nueva empresa</h3>
+  <input class="inp" id="eNom" placeholder="Nombre de la empresa">
+  <input class="inp" id="eEtq" placeholder="Cliente / etiqueta (p. ej. CAINIAO)">
+  <input class="inp" id="eAdm" type="email" placeholder="Correo del administrador de esa empresa">
+  <input class="inp" id="ePass" type="text" autocomplete="off" placeholder="Contraseña para ese administrador (solo si no usa Google)">
+  <div class="row"><button class="pri" id="eAdd">Crear empresa</button><button id="eMig" hidden>Crear "OPS Europe Logistics, SL" con los datos actuales</button></div>
+  <div class="msg" id="eMsg" aria-live="polite"></div>
+  <div class="row"><button id="eX">Cerrar</button></div>
+</div></div>
 <div id="secRent" hidden>
   <section class="panel">
     <h2>Rentabilidad</h2>
@@ -250,7 +290,7 @@ td.nn{color:var(--org);font-weight:600}
 </div></main>
 
 <div class="gate" id="gate"><div class="gbox">
-  <img src="logo.png" alt="OPS Europe Logistics" style="height:120px;align-self:center"><h2 style="font-size:26px;text-align:center">OPS Europe Logistics, SL</h2><div class="msg" style="text-align:center">CAINIAO - OPS</div>
+  <img src="logo.png" alt="OPS Europe Logistics" style="height:96px;align-self:center"><h2 style="font-size:24px;text-align:center">Plataforma de reparto</h2><div class="msg" style="text-align:center">Previsión, facturación, pagos y rentabilidad · by OPS Europe Logistics</div>
   <p id="gMsg">Conectando…</p>
   <button class="pri" id="gIn" hidden>Entrar con Google</button>
   <form id="gPw" hidden style="display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px">
@@ -276,7 +316,7 @@ td.nn{color:var(--org);font-weight:600}
 <script data-keep="">
 {
 const TPL = null && (() => { const c = document.documentElement.cloneNode(true); c.querySelectorAll('script:not([data-keep]),style:not([data-keep]),link:not([data-keep])').forEach(n => n.remove()); return c; })();
-const LSK = 'lineas-ops-state';
+let LSK = 'lineas-ops-state';
 let S = JSON.parse(document.getElementById('state').textContent);
 let local = null;
 try { local = JSON.parse(localStorage.getItem(LSK) || 'null'); } catch (e) {}
@@ -326,6 +366,7 @@ function render() {
   fxRender();
   payRender();
   rentRender();
+  confRender();
   x2Render();
 }
 
@@ -460,7 +501,7 @@ async function fxExport() {
 }
 function fxTab(t) {
   const f = t !== 'prev';
-  $('#secPrev').hidden = f; $('#secFact').hidden = t !== 'fact'; $('#secPay').hidden = t !== 'pay'; $('#secRent').hidden = t !== 'rent'; $('#hero').hidden = f; $('#foot').hidden = f;
+  $('#secPrev').hidden = f; $('#secFact').hidden = t !== 'fact'; $('#secPay').hidden = t !== 'pay'; $('#secRent').hidden = t !== 'rent'; $('#secConf').hidden = t !== 'conf'; $('#hero').hidden = f; $('#foot').hidden = f;
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
 }
 document.addEventListener('click', e => {
@@ -495,7 +536,8 @@ document.addEventListener('change', async e => {
 
 /* ===== Peso y recogidas ===== */
 const X2DEF = { p10: 1, p20: 2, rec: 0.3 };
-const EMP0 = { '1791001524443': 'OPS Dani Juan Carlos @19', '1576538650988': 'OPS Dani @7', '1576538738275': 'OPS Carlos Cuadrado @12', '1576538942313': 'OPS Paco Juan Alberto @17', '1576538301910': 'OPS Luis Alcalá @11', '1576537537464': 'OPS Manuel Jesús Cañas', '1576538281217': 'OPS Dani J.C Ayudante @23', '1791001517443': 'OPS Diego Garcia @21', '1576538767905': 'OPS Mario Martin @15', '1576538277741': 'OPS Mario Miguel @14', '1576538163636': 'OPS Alberto @3', '1576538763590': 'OPS Pedro Ignacio Seur @9', '1576538136417': 'OPS Mario Antón @8', '1576538579128': 'OPS Dani Manu @6', '1576538709314': 'OPS Dani Jeremy @2' };
+const EMP_OPS = { '1791001524443': 'OPS Dani Juan Carlos @19', '1576538650988': 'OPS Dani @7', '1576538738275': 'OPS Carlos Cuadrado @12', '1576538942313': 'OPS Paco Juan Alberto @17', '1576538301910': 'OPS Luis Alcalá @11', '1576537537464': 'OPS Manuel Jesús Cañas', '1576538281217': 'OPS Dani J.C Ayudante @23', '1791001517443': 'OPS Diego Garcia @21', '1576538767905': 'OPS Mario Martin @15', '1576538277741': 'OPS Mario Miguel @14', '1576538163636': 'OPS Alberto @3', '1576538763590': 'OPS Pedro Ignacio Seur @9', '1576538136417': 'OPS Mario Antón @8', '1576538579128': 'OPS Dani Manu @6', '1576538709314': 'OPS Dani Jeremy @2' };
+let EMP0 = {};
 const nk = s => String(s || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
 const x2Tar = () => Object.assign({}, X2DEF, S.x2tar || {});
 const x2Emp = () => { const e = Object.assign({}, EMP0, S.emp || {}); Object.keys(e).forEach(k => { if (!e[k]) delete e[k]; }); return e; };
@@ -577,7 +619,8 @@ document.addEventListener('click', async e => {
 });
 
 /* ===== Precios por CP, IVA y rentabilidad ===== */
-const TAR0 = {"23001": 1, "23002": 1, "23003": 1, "23004": 1, "23005": 1, "23006": 1, "23007": 1, "23008": 1, "23009": 1, "23100": 0.9, "23110": 1.1, "23120": 1.3, "23130": 1.3, "23140": 1.3, "23150": 1.1, "23160": 1.1, "23170": 1.1, "23180": 1, "23190": 1.3, "23191": 1.3, "23192": 1.3, "23193": 1.3, "23194": 1.1, "23500": 1, "23530": 1.2, "23537": 1, "23538": 1.2, "23540": 1.2, "23560": 1, "23568": 1, "23569": 1, "23600": 1.05, "23610": 1.5, "23614": 1.3, "23615": 1.1, "23640": 1.1, "23649": 1, "23650": 1.1, "23658": 1, "23659": 1.1, "23660": 1.1, "23669": 1.1, "23670": 1.1, "23680": 1.1, "23684": 1.2, "23685": 1.2, "23686": 1.1, "23687": 1.1, "23688": 1.1, "23689": 1.1, "23690": 1.1, "23691": 1.1, "23692": 1.1, "23693": 1.1, "23746": 1.1, "23750": 1.2, "23760": 1.2, "23780": 1.1, "23790": 1.1};
+const TAR_OPS = {"23001": 1, "23002": 1, "23003": 1, "23004": 1, "23005": 1, "23006": 1, "23007": 1, "23008": 1, "23009": 1, "23100": 0.9, "23110": 1.1, "23120": 1.3, "23130": 1.3, "23140": 1.3, "23150": 1.1, "23160": 1.1, "23170": 1.1, "23180": 1, "23190": 1.3, "23191": 1.3, "23192": 1.3, "23193": 1.3, "23194": 1.1, "23500": 1, "23530": 1.2, "23537": 1, "23538": 1.2, "23540": 1.2, "23560": 1, "23568": 1, "23569": 1, "23600": 1.05, "23610": 1.5, "23614": 1.3, "23615": 1.1, "23640": 1.1, "23649": 1, "23650": 1.1, "23658": 1, "23659": 1.1, "23660": 1.1, "23669": 1.1, "23670": 1.1, "23680": 1.1, "23684": 1.2, "23685": 1.2, "23686": 1.1, "23687": 1.1, "23688": 1.1, "23689": 1.1, "23690": 1.1, "23691": 1.1, "23692": 1.1, "23693": 1.1, "23746": 1.1, "23750": 1.2, "23760": 1.2, "23780": 1.1, "23790": 1.1};
+let TAR0 = {};
 const TP0 = 0.30;
 const tpF = F => (F && F.tp != null && F.tp !== '' && !isNaN(+F.tp)) ? +F.tp : TP0;
 const ivaF = () => S.ivaPago === false ? 1 : 1.21;
@@ -655,6 +698,54 @@ function rentRender() {
   ${cps.map(c => `<tr><td>${esc(c.cp)}</td><td>${fmt(c.n)}</td><td>${eur(c.im)}</td><td>${c.pr == null ? '<span class="nn">sin precio</span>' : eur(c.pr)}</td><td class="pv" style="${c.mg != null ? col(c.mg) : ''}">${c.mg == null ? '–' : eur(c.mg)}</td><td>${c.mg == null ? '–' : eur(c.mg * c.n)}</td></tr>`).join('')}</tbody></table></div>
   <p class="msg">Ordenado de menor a mayor margen. Pago por paquete = precio del CP${IV > 1 ? ' × 1,21' : ''} (entrega ordinaria).${sinP.length ? ` ${sinP.length} CP sin precio: ${sinP.map(c => esc(c.cp)).join(', ')}.` : ''}</p>`;
 }
+
+/* ===== Configuración de la empresa ===== */
+let logoNuevo;
+const xlsxDown = async (name, aoa) => { await loadXLSX(); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'Plantilla'); const data = new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' })); await downloads.save({ filename: name, data: new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }) }); };
+async function readRows(f) { const wb = await readWB(f); return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' }).filter(r => r.some(c => String(c).trim() !== '')); }
+const hcol = (H, re, d) => { const i = H.findIndex(h => re.test(h)); return i >= 0 ? i : d; };
+function confRender() {
+  const el = $('#cfResumen'); if (!el) return;
+  el.textContent = `Ahora: ${S.lineas.length} líneas con ${S.lineas.reduce((s, l) => s + l.cps.length, 0)} CP · ${Object.keys(x2Emp()).length} repartidores · ${Object.keys(tarCP()).length} CP con precio · tarifa PUDO ${String(tpF(S.fact)).replace('.', ',')} €.`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return; const msg = $('#cfImpMsg');
+  if (b.id === 'cfLinT') xlsxDown('PLANTILLA_LINEAS.xlsx', [['Línea', 'Responsable', 'CP'], ['Línea 1', 'Nombre responsable', 23001], ['Línea 1', 'Nombre responsable', 23002], ['Línea 2', 'Otro responsable', 23100]]);
+  if (b.id === 'cfRepT') xlsxDown('PLANTILLA_REPARTIDORES.xlsx', [['ID de empleado', 'Nombre'], ['1576538650988', 'Nombre del repartidor']]);
+  if (b.id === 'cfPreT') xlsxDown('PLANTILLA_PRECIOS_CP.xlsx', [['CP', 'Precio'], [23001, 1], [23002, 1.1]]);
+  if (b.id === 'cfUsers') $('#ubUsers').click();
+  if (b.id === 'cfLogoDel') { logoNuevo = ''; $('#cfLogoPrev').hidden = true; }
+  if (b.id === 'cfSave') {
+    const f = { nombre: $('#cfNom').value.trim() || 'Mi empresa', etiqueta: $('#cfEtq').value.trim() }; if (logoNuevo !== undefined) f.logo = logoNuevo;
+    try { await window.LOPS_empSave(f); logoNuevo = undefined; $('#cfMsg').textContent = 'Guardado ✓'; } catch (err) { $('#cfMsg').textContent = 'No se pudo guardar.'; }
+  }
+});
+document.addEventListener('change', async e => {
+  const t = e.target, msg = $('#cfImpMsg'); if (!['cfLin', 'cfRep', 'cfPre', 'cfLogo'].includes(t.id)) return;
+  const f = t.files[0]; t.value = ''; if (!f) return;
+  try {
+    if (t.id === 'cfLogo') {
+      const img = await createImageBitmap(f), h = 240, w = Math.round(img.width * h / img.height), c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
+      logoNuevo = c.toDataURL('image/png'); if (logoNuevo.length > 400000) logoNuevo = c.toDataURL('image/jpeg', .85);
+      $('#cfLogoPrev').src = logoNuevo; $('#cfLogoPrev').hidden = false; $('#cfMsg').textContent = 'Pulsa "Guardar datos" para aplicar el logo.'; return;
+    }
+    await loadXLSX(); const rows = await readRows(f), H = rows[0].map(c => String(c).trim().toLowerCase()), body = rows.slice(1);
+    if (t.id === 'cfLin') {
+      const cL = hcol(H, /l[ií]nea|ruta/, 0), cR = hcol(H, /respons/, 1), cC = hcol(H, /^cp$|postal|c[oó]digo/, 2), m = new Map();
+      body.forEach(r => { const n = String(r[cL] || '').trim(), cp = String(r[cC] ?? '').trim().replace(/\.0+$/, ''); if (!n || !/^\d{4,5}$/.test(cp)) return; if (!m.has(n)) m.set(n, { id: 'l' + Date.now() + m.size, nombre: n, resp: String(r[cR] || '').trim(), cps: [] }); const l = m.get(n); if (!l.cps.includes(cp.padStart(5, '0'))) l.cps.push(cp.padStart(5, '0')); });
+      if (!m.size) throw 0; S.lineas = [...m.values()]; msg.textContent = `${m.size} líneas importadas con ${S.lineas.reduce((s, l) => s + l.cps.length, 0)} CP.`;
+    } else if (t.id === 'cfRep') {
+      const cI = hcol(H, /id/, 0), cN = hcol(H, /nombre|repartidor/, 1), e2 = {};
+      body.forEach(r => { const id = String(r[cI] ?? '').trim().replace(/\.0+$/, ''), n = String(r[cN] || '').trim(); if (id && n) e2[id] = n; });
+      if (!Object.keys(e2).length) throw 0; S.emp = e2; msg.textContent = `${Object.keys(e2).length} repartidores importados.`;
+    } else {
+      const cC = hcol(H, /^cp$|postal/, 0), cP = hcol(H, /^precio$/, 1), nt = {};
+      body.forEach(r => { const cp = String(r[cC] ?? '').trim().replace(/\.0+$/, ''), v = parseFloat(String(r[cP]).replace(',', '.')); if (/^\d{5}$/.test(cp) && !isNaN(v)) nt[cp] = v; });
+      if (!Object.keys(nt).length) throw 0; S.tarCP = nt; msg.textContent = `${Object.keys(nt).length} precios por CP importados.`;
+    }
+    change();
+  } catch (err) { msg.textContent = 'No se pudo leer el archivo. Descarga la plantilla para ver el formato.'; }
+});
 
 /* ===== Pagos ===== */
 const PY = { lds: null, fin: null };
@@ -867,7 +958,7 @@ $('#copy').onclick = async () => {
   setTimeout(() => b.textContent = 'Copiar resumen', 2000);
 };
 
-const LOGO = new Image(); LOGO.src = 'logo.png';
+const LOGO = new Image(); let ETQ = 'CAINIAO - OPS';
 async function makeImage(tot) {
   try { await document.fonts.ready; } catch (e) {}
   const A = S.alm || {}, N = S.nue || {}, W = 2200, M = 40, GAP = 20, RH = 36, HH = tot ? 88 : 116, TH = 34, NC = 5, CW = (W - 2 * M - (NC - 1) * GAP) / NC;
@@ -885,9 +976,9 @@ async function makeImage(tot) {
   const rr = (x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
   g.fillStyle = '#f4f6f9'; g.fillRect(0, 0, W, H);
   g.fillStyle = '#343a40'; g.fillRect(0, 0, W, 140); g.fillStyle = '#b8963e'; g.fillRect(0, 140, W, 5);
-  try { if (!LOGO.complete) await new Promise(r => { LOGO.onload = LOGO.onerror = r; }); if (LOGO.naturalWidth) { const lh = 112, lw = LOGO.naturalWidth * lh / LOGO.naturalHeight; g.fillStyle = '#fff'; rr(W - M - lw - 16, 14, lw + 16, lh, 12); g.fill(); g.drawImage(LOGO, W - M - lw - 8, 14, lw, lh); } } catch (e) {}
+  try { if (LOGO.src && !LOGO.complete) await new Promise(r => { LOGO.onload = LOGO.onerror = r; }); if (LOGO.naturalWidth) { const lh = 112, lw = LOGO.naturalWidth * lh / LOGO.naturalHeight; g.fillStyle = '#fff'; rr(W - M - lw - 16, 14, lw + 16, lh, 12); g.fill(); g.drawImage(LOGO, W - M - lw - 8, 14, lw, lh); } } catch (e) {}
   g.fillStyle = '#fff'; g.font = `700 50px ${CF}`; g.fillText(tot ? 'Totales · ' + $('#kDia').textContent.replace(/^Previsión para (el )?/, '') : $('#kDia').textContent, M, 88);
-  g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.7)'; g.font = `600 24px ${BF}`; g.fillText('CAINIAO - OPS', W - M - (LOGO.naturalWidth ? LOGO.naturalWidth * 112 / LOGO.naturalHeight + 36 : 0), 86); g.textAlign = 'left';
+  g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.7)'; g.font = `600 24px ${BF}`; g.fillText(ETQ, W - M - (LOGO.naturalWidth ? LOGO.naturalWidth * 112 / LOGO.naturalHeight + 36 : 0), 86); g.textAlign = 'left';
   cards.forEach((c, i) => {
     const [x, y] = pos[i], p = 20, R = x + CW - p;
     g.save(); rr(x, y, CW, c.h, 14); g.fillStyle = '#fff'; g.fill(); g.clip();
@@ -977,7 +1068,15 @@ $('#xls').onclick = async () => {
 };
 
 let PRIV = {};
-window.LOPS = { getPriv: () => PRIV, setPriv: v => { PRIV = v || {}; render(); }, get: () => S, set: v => { S = v; try { localStorage.setItem(LSK, JSON.stringify(S)); } catch (e) {} render(); } };
+function blank() { return { fecha: hoy(), lineas: [], alm: {}, nue: {} }; }
+function setEmpresa(E) {
+  E = E || {}; ETQ = E.etiqueta || ''; $('#bName').textContent = E.nombre || ''; $('#bEtq').textContent = ETQ || 'Reparto'; document.title = E.nombre || 'Plataforma de reparto';
+  if (E.logo) { $('#bLogo').src = E.logo; $('#bLogo').hidden = false; LOGO.src = E.logo; } else { $('#bLogo').hidden = true; LOGO.removeAttribute('src'); }
+  $('#cfNom').value = E.nombre || ''; $('#cfEtq').value = E.etiqueta || ''; $('#cfLogoPrev').hidden = !E.logo; if (E.logo) $('#cfLogoPrev').src = E.logo;
+}
+window.LOPS = { blank, setEmpresa, opsDefaults: () => ({ emp: EMP_OPS, tar: TAR_OPS }),
+  setKey: eid => { LSK = 'lineas-ops-state-' + eid; let l = null; try { l = JSON.parse(localStorage.getItem(LSK) || 'null'); } catch (e) {} S = l || blank(); PRIV = {}; render(); },
+  getPriv: () => PRIV, setPriv: v => { PRIV = v || {}; render(); }, get: () => S, set: v => { S = v; try { localStorage.setItem(LSK, JSON.stringify(S)); } catch (e) {} render(); } };
 setTimeout(() => { if ($('#gMsg').textContent === 'Conectando…') $('#gMsg').textContent = 'No se pudo conectar con la base de datos. Revisa la conexión y recarga la página.'; }, 12000);
 render();
 downloads = { save: async ({ filename, data }) => { const u = URL.createObjectURL(data), l = document.createElement('a'); l.href = u; l.download = filename; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); } };
@@ -988,7 +1087,7 @@ $('#foot').textContent = 'Previsión = pedidos ya en almacén + pedidos que lleg
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, arrayUnion, arrayRemove, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, arrayUnion, arrayRemove, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const CFG = {
   apiKey: 'AIzaSyA9DiAqMPaQovuihlpAUvEEQLSuDQBAWuI',
   authDomain: 'lineas-ops.firebaseapp.com',
@@ -998,14 +1097,25 @@ const CFG = {
   appId: '1:482588632067:web:eedbfd17a1ab750adb1a36'
 };
 const app = initializeApp(CFG);
-const LOGIN = true; // true = exigir inicio de sesión con Google y lista de usuarios
 const auth = getAuth(app), db = getFirestore(app);
 const $ = s => document.querySelector(s);
-const ACC = doc(db, 'app', 'acceso'), EST = doc(db, 'app', 'estado'), PRV = doc(db, 'app', 'privado');
-let unsubP = null, unsubE = null, unsubA = null, timer = null, acc = null, me = '';
+const L = window.LOPS;
+const SA_DOC = doc(db, 'app', 'acceso');                       // superadministrador de la plataforma
+const EMPD = id => doc(db, 'empresas', id);
+const DAT = (id, d) => doc(db, 'empresas', id, 'datos', d);       // estado · privado · presencia
+const MIEM = m => doc(db, 'miembros', m);
+let me = '', isSA = false, EID = null, emp = null, isAdm = false;
+let unsubE = null, unsubA = null, unsubP = null, timer = null;
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clean = o => JSON.parse(JSON.stringify(o));
+const sync = t => { $('#ubSync').textContent = t ? '· ' + t : ''; };
 const gate = (msg, showIn, showOut) => { $('#gate').hidden = false; $('#gMsg').textContent = msg; $('#gIn').hidden = !showIn; $('#gPw').hidden = !showIn; $('#gOut').hidden = !showOut; };
-const AUTH_ES = { 'auth/invalid-credential': 'Correo o contraseña incorrectos.', 'auth/wrong-password': 'Contraseña incorrecta.', 'auth/user-not-found': 'No existe un usuario con ese correo.', 'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos.', 'auth/invalid-email': 'Correo no válido.', 'auth/email-already-in-use': 'Ese correo ya tiene usuario.', 'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.', 'auth/operation-not-allowed': 'El acceso con correo y contraseña no está activado en Firebase.' };
+const AUTH_ES = { 'auth/invalid-credential': 'Correo o contraseña incorrectos.', 'auth/wrong-password': 'Contraseña incorrecta.', 'auth/user-not-found': 'No existe un usuario con ese correo.', 'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos.', 'auth/invalid-email': 'Correo no válido.', 'auth/email-already-in-use': 'Ese correo ya tiene usuario.', 'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.', 'auth/operation-not-allowed': 'El acceso con correo y contraseña no está activado en Firebase.', 'auth/unauthorized-domain': 'Este dominio no está autorizado en Firebase (Authentication → Configuración → Dominios autorizados).' };
 const authMsg = e => AUTH_ES[e && e.code] || ('Error (' + ((e && e.code) || 'desconocido') + ').');
+const okMail = m => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m);
+async function crearCuenta(m, pw) { const sec = initializeApp(CFG, 'alta-' + Date.now()), sa = getAuth(sec); try { await createUserWithEmailAndPassword(sa, m, pw); } catch (e) { if (!e || e.code !== 'auth/email-already-in-use') throw e; } await signOut(sa).catch(() => {}); }
+
+/* --- Acceso --- */
 $('#gPw').onsubmit = async e => {
   e.preventDefault(); const m = $('#gMail').value.trim(), p = $('#gPass').value;
   if (!m || !p) { $('#gMsg').textContent = 'Escribe tu correo y tu contraseña.'; return; }
@@ -1015,59 +1125,157 @@ $('#gReset').onclick = async () => {
   const m = $('#gMail').value.trim(); if (!m) { $('#gMsg').textContent = 'Escribe tu correo arriba y vuelve a pulsar.'; return; }
   try { await sendPasswordResetEmail(auth, m); $('#gMsg').textContent = 'Te hemos enviado un correo para crear una contraseña nueva. Revisa también el spam.'; } catch (err) { $('#gMsg').textContent = authMsg(err); }
 };
-const sync = t => { $('#ubSync').textContent = t ? '· ' + t : ''; };
-const clean = o => JSON.parse(JSON.stringify(o));
-const noAccess = () => gate(`La cuenta ${me} no tiene acceso. Pide al administrador que te añada en "Usuarios".`, false, true);
-
 $('#gIn').onclick = async () => {
   const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
   try { await signInWithPopup(auth, p); }
   catch (e) {
     if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') return signInWithRedirect(auth, p);
-    if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') gate('No se pudo iniciar sesión (' + e.code + ').', true, false);
+    if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') gate(authMsg(e), true, false);
   }
 };
 $('#gOut').onclick = () => signOut(auth);
 $('#ubOut').onclick = () => signOut(auth);
 
-if (!LOGIN) { me = 'Acceso público'; acc = { admin: '' }; gate('Cargando datos…', false, false); $('#ubOut').hidden = true; start(); }
-else onAuthStateChanged(auth, async u => {
-  if (unsubE) { unsubE(); unsubE = null; } if (unsubA) { unsubA(); unsubA = null; } if (unsubP) { unsubP(); unsubP = null; }
-  presStop();
-  window.LOPS_push = null; window.LOPS_privPush = null; window.LOPS.setPriv({}); $('#ub').hidden = true; $('#uDlg').hidden = true; $('#tabRent').hidden = true; if ($('#tabRent').classList.contains('on')) document.querySelector('[data-tab=prev]').click();
-  if (!u) return gate('Entra para ver y editar las líneas.', true, false);
-  me = (u.email || '').toLowerCase();
+onAuthStateChanged(auth, async u => {
+  cerrarEmpresa();
+  ['#ub', '#ubEmp', '#ubEmps', '#uDlg', '#eDlg'].forEach(s => $(s).hidden = true);
+  if (!u) return gate('Entra para ver y editar los datos de tu empresa.', true, false);
+  me = (u.email || '').toLowerCase(); isSA = false;
   gate('Comprobando acceso…', false, false);
-  try {
-    let s = await getDoc(ACC);
-    if (!s.exists()) { await setDoc(ACC, { admin: me, editores: [] }); s = await getDoc(ACC); }
-    acc = s.data();
-  } catch (e) { return noAccess(); }
-  start();
+  try { const s = await getDoc(SA_DOC); isSA = s.exists() && s.data().admin === me; } catch (e) { isSA = false; }
+  let eid = null;
+  if (isSA) {
+    const lista = await empresas();
+    if (!lista.length) { gate('', false, false); $('#gate').hidden = true; $('#ub').hidden = false; $('#ubMail').textContent = me; $('#ubEmps').hidden = false; L.setEmpresa({ nombre: 'Sin empresas todavía' }); abrirEmpresas(); return; }
+    let last = null; try { last = localStorage.getItem('lops-empresa'); } catch (e) {}
+    eid = lista.some(x => x.id === last) ? last : lista[0].id;
+  } else {
+    try { const m = await getDoc(MIEM(me)); if (m.exists()) eid = m.data().eid; } catch (e) {}
+    if (!eid) return gate(`La cuenta ${me} no pertenece a ninguna empresa. Pide al administrador de tu empresa que te dé acceso.`, false, true);
+  }
+  abrirEmpresa(eid);
 });
 
-function start() {
-  const isA = LOGIN && acc.admin === me;
-  $('#ubMail').textContent = me; $('#ub').hidden = false; $('#ubUsers').hidden = !isA; $('#tabRent').hidden = !isA;
-  unsubA = onSnapshot(ACC, s => { if (s.exists()) { acc = s.data(); users(); } }, () => {});
-  let first = true;
-  unsubE = onSnapshot(EST, snap => {
-    if (snap.metadata.hasPendingWrites) return;
-    if (snap.exists()) window.LOPS.set(snap.data());
-    else if (first) push(true);
-    if (first) { first = false; $('#gate').hidden = true; sync('Sincronizado'); if (isA) privStart(); }
-  }, () => gate(LOGIN ? '' : 'No se pudo cargar la base de datos. Recarga la página.', false, false) || (LOGIN && noAccess()));
-  window.LOPS_push = () => push(false);
-  if (LOGIN) presStart();
+let LISTA = [];
+async function empresas() {
+  try { const q = await getDocs(collection(db, 'empresas')); LISTA = q.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es')); } catch (e) { LISTA = []; }
+  const sel = $('#ubEmp'); sel.innerHTML = LISTA.map(x => `<option value="${esc(x.id)}"${x.id === EID ? ' selected' : ''}>${esc(x.nombre || x.id)}</option>`).join(''); sel.hidden = !isSA || LISTA.length < 2;
+  return LISTA;
 }
-/* --- Quién está conectado --- */
-const PRES = doc(db, 'app', 'presencia'), TABN = { prev: 'Previsión', fact: 'Facturación', pay: 'Pagos', rent: 'Rentabilidad' };
-let presT = null, presR = null, unsubPres = null, presData = {};
+$('#ubEmp').onchange = e => abrirEmpresa(e.target.value);
+
+function cerrarEmpresa() {
+  presStop();
+  [unsubE, unsubA, unsubP].forEach(f => f && f()); unsubE = unsubA = unsubP = null;
+  window.LOPS_push = window.LOPS_privPush = window.LOPS_empSave = null; EID = null; emp = null; isAdm = false;
+  ['#tabRent', '#tabConf'].forEach(s => $(s).hidden = true);
+  const on = document.querySelector('[data-tab].on'); if (on && (on.dataset.tab === 'rent' || on.dataset.tab === 'conf')) document.querySelector('[data-tab=prev]').click();
+}
+async function abrirEmpresa(eid) {
+  cerrarEmpresa(); gate('Cargando empresa…', false, false);
+  let s; try { s = await getDoc(EMPD(eid)); } catch (e) { s = null; }
+  if (!s || !s.exists()) return gate(isSA ? 'No se pudo abrir esa empresa.' : `La cuenta ${me} no tiene acceso a su empresa. Pide al administrador que te añada.`, false, true);
+  EID = eid; emp = s.data(); try { localStorage.setItem('lops-empresa', eid); } catch (e) {}
+  if (isSA) empresas();
+  isAdm = isSA || emp.admin === me;
+  L.setKey(eid); L.setEmpresa(emp);
+  $('#ubMail').textContent = me; $('#ub').hidden = false; $('#ubUsers').hidden = !isAdm; $('#ubEmps').hidden = !isSA; $('#tabRent').hidden = !isAdm; $('#tabConf').hidden = !isAdm;
+  window.LOPS_empSave = async f => { await updateDoc(EMPD(EID), f); };
+  unsubA = onSnapshot(EMPD(eid), d => { if (d.exists() && eid === EID) { emp = d.data(); L.setEmpresa(emp); users(); } }, () => {});
+  let first = true;
+  unsubE = onSnapshot(DAT(eid, 'estado'), snap => {
+    if (snap.metadata.hasPendingWrites || eid !== EID) return;
+    if (snap.exists()) L.set(snap.data()); else if (first) push(true);
+    if (first) { first = false; $('#gate').hidden = true; sync('Sincronizado'); if (isAdm) privStart(eid); presStart(); }
+  }, () => gate(`La cuenta ${me} no tiene acceso a los datos de esta empresa.`, false, true));
+  window.LOPS_push = () => push(false);
+}
+function push(now) {
+  if (!EID) return; const eid = EID;
+  clearTimeout(timer); sync('Guardando…');
+  const go = () => { const s = clean(L.get()); if (s.x2) delete s.x2.ing; return setDoc(DAT(eid, 'estado'), s).then(() => sync('Guardado')).catch(e => sync(e && e.code === 'permission-denied' ? 'Sin permiso para guardar' : 'Sin conexión, reintenta')); };
+  if (now) go(); else timer = setTimeout(go, 700);
+}
+function privStart(eid) {
+  window.LOPS_privPush = () => setDoc(DAT(eid, 'privado'), clean(L.getPriv())).catch(() => sync('No se pudo guardar la rentabilidad'));
+  unsubP = onSnapshot(DAT(eid, 'privado'), s => { if (!s.metadata.hasPendingWrites && eid === EID && s.exists()) L.setPriv(s.data()); }, () => {});
+}
+
+/* --- Usuarios de la empresa --- */
+function users() {
+  if (!emp) return;
+  $('#uList').innerHTML = `<div class="urow"><span>${esc(emp.admin)}</span><small>Administrador</small></div>` +
+    (emp.editores || []).map(m => `<div class="urow"><span>${esc(m)}</span>${isAdm ? `<button data-urm="${esc(m)}">Quitar</button>` : '<small>Editor</small>'}</div>`).join('');
+}
+$('#ubUsers').onclick = () => { users(); $('#uMsg').textContent = ''; $('#uDlg').hidden = false; $('#uNew').focus(); };
+$('#uX').onclick = () => { $('#uDlg').hidden = true; };
+$('#uDlg').onclick = e => { if (e.target.id === 'uDlg') $('#uDlg').hidden = true; };
+$('#uAdd').onclick = async () => {
+  const m = $('#uNew').value.trim().toLowerCase(), msg = $('#uMsg'), pw = $('#uPass').value;
+  if (!okMail(m)) { msg.textContent = 'Escribe un correo válido.'; return; }
+  if (pw) { if (pw.length < 6) { msg.textContent = 'La contraseña debe tener al menos 6 caracteres.'; return; } msg.textContent = 'Creando usuario…'; try { await crearCuenta(m, pw); } catch (e) { msg.textContent = 'No se pudo crear el usuario: ' + authMsg(e); return; } }
+  try {
+    const ex = await getDoc(MIEM(m)).catch(() => null);
+    if (ex && ex.exists() && ex.data().eid !== EID) { msg.textContent = 'Ese correo ya pertenece a otra empresa.'; return; }
+    await setDoc(MIEM(m), { eid: EID, rol: m === emp.admin ? 'admin' : 'editor' });
+    if (m !== emp.admin) await updateDoc(EMPD(EID), { editores: arrayUnion(m) });
+    $('#uNew').value = ''; $('#uPass').value = ''; msg.textContent = 'Añadido: ' + m + (pw ? ' (con contraseña)' : ' (con Google)');
+  } catch (e) { msg.textContent = e && e.code === 'permission-denied' ? 'Ese correo ya pertenece a otra empresa.' : 'No se pudo añadir (' + (e.code || 'error') + ').'; }
+};
+$('#uList').onclick = async e => {
+  const b = e.target.closest('[data-urm]'); if (!b) return; const m = b.dataset.urm;
+  try { await updateDoc(EMPD(EID), { editores: arrayRemove(m) }); await deleteDoc(MIEM(m)).catch(() => {}); } catch (err) { $('#uMsg').textContent = 'No se pudo quitar.'; }
+};
+
+/* --- Empresas (solo superadministrador) --- */
+async function abrirEmpresas() {
+  $('#eMsg').textContent = ''; await empresas();
+  $('#eList').innerHTML = LISTA.length ? LISTA.map(x => `<div class="urow"><span><b>${esc(x.nombre || x.id)}</b><br><small>${esc(x.etiqueta || '')} · admin: ${esc(x.admin || '—')} · ${(x.editores || []).length} usuarios</small></span><button data-eopen="${esc(x.id)}">${x.id === EID ? 'Abierta' : 'Abrir'}</button></div>`).join('') : '<p class="msg">Todavía no hay empresas.</p>';
+  $('#eMig').hidden = LISTA.some(x => x.id === 'ops-europe');
+  $('#eDlg').hidden = false;
+}
+$('#ubEmps').onclick = abrirEmpresas;
+$('#eX').onclick = () => { $('#eDlg').hidden = true; };
+$('#eDlg').onclick = e => { if (e.target.id === 'eDlg') $('#eDlg').hidden = true; };
+$('#eList').onclick = e => { const b = e.target.closest('[data-eopen]'); if (b) { $('#eDlg').hidden = true; abrirEmpresa(b.dataset.eopen); } };
+const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'empresa';
+$('#eAdd').onclick = async () => {
+  const nom = $('#eNom').value.trim(), etq = $('#eEtq').value.trim(), adm = $('#eAdm').value.trim().toLowerCase(), pw = $('#ePass').value, msg = $('#eMsg');
+  if (!nom) { msg.textContent = 'Pon el nombre de la empresa.'; return; }
+  if (!okMail(adm)) { msg.textContent = 'Pon un correo válido para el administrador.'; return; }
+  try {
+    const ex = await getDoc(MIEM(adm)); if (ex.exists()) { msg.textContent = 'Ese correo ya pertenece a otra empresa.'; return; }
+    if (pw) { if (pw.length < 6) { msg.textContent = 'La contraseña debe tener al menos 6 caracteres.'; return; } await crearCuenta(adm, pw); }
+    let id = slug(nom); if (LISTA.some(x => x.id === id)) id += '-' + Date.now().toString(36).slice(-4);
+    await setDoc(EMPD(id), { nombre: nom, etiqueta: etq, admin: adm, editores: [], logo: '', creada: Date.now() });
+    await setDoc(MIEM(adm), { eid: id, rol: 'admin' });
+    ['#eNom', '#eEtq', '#eAdm', '#ePass'].forEach(s => $(s).value = '');
+    const ok = `Empresa "${nom}" creada. ${adm} ya puede entrar${pw ? ' con su contraseña' : ' con Google'} como administrador.`; await abrirEmpresas(); msg.textContent = ok;
+  } catch (e) { msg.textContent = 'No se pudo crear: ' + (e.code ? authMsg(e) : 'error'); }
+};
+$('#eMig').onclick = async () => {
+  const msg = $('#eMsg'); msg.textContent = 'Copiando datos actuales…';
+  try {
+    const acc = (await getDoc(SA_DOC)).data() || {}, est = await getDoc(doc(db, 'app', 'estado')), prv = await getDoc(doc(db, 'app', 'privado'));
+    const D = L.opsDefaults(), E = est.exists() ? est.data() : L.blank();
+    E.emp = Object.assign({}, D.emp, E.emp || {}); E.tarCP = Object.assign({}, D.tar, (E.fact && E.fact.tar) || {}, E.tarCP || {}); if (E.x2) delete E.x2.ing;
+    await setDoc(EMPD('ops-europe'), { nombre: 'OPS Europe Logistics, SL', etiqueta: 'CAINIAO - OPS', admin: me, editores: acc.editores || [], logo: 'logo.png', creada: Date.now() });
+    await setDoc(MIEM(me), { eid: 'ops-europe', rol: 'admin' });
+    for (const m of acc.editores || []) await setDoc(MIEM(m), { eid: 'ops-europe', rol: 'editor' });
+    await setDoc(DAT('ops-europe', 'estado'), clean(E));
+    if (prv.exists()) await setDoc(DAT('ops-europe', 'privado'), prv.data());
+    msg.textContent = 'Hecho: OPS Europe Logistics, SL creada con tus datos, usuarios y rentabilidad.'; $('#eDlg').hidden = true; abrirEmpresa('ops-europe');
+  } catch (e) { msg.textContent = 'No se pudo copiar (' + (e.code || 'error') + ').'; }
+};
+
+/* --- Quién está conectado (por empresa) --- */
+const TABN = { prev: 'Previsión', fact: 'Facturación', pay: 'Pagos', rent: 'Rentabilidad', conf: 'Configuración' };
+let presT = null, presR = null, unsubPres = null, presData = {}, presEid = null;
 const pKey = m => m.replace(/[^a-z0-9]/gi, '_');
 const pName = m => { const l = m.split('@')[0].replace(/[._-]+/g, ' ').trim(); return l ? l[0].toUpperCase() + l.slice(1) : m; };
 const curTab = () => (document.querySelector('[data-tab].on') || {}).dataset?.tab || 'prev';
-const tabN = x => (x === 'rent' && !(acc && acc.admin === me)) ? 'conectado' : (TABN[x] || x || '');
-const beat = () => setDoc(PRES, { [pKey(me)]: { mail: me, tab: curTab(), t: Date.now() } }, { merge: true }).catch(() => {});
+const tabN = x => ((x === 'rent' || x === 'conf') && !isAdm) ? 'conectado' : (TABN[x] || x || '');
+const beat = () => presEid && setDoc(DAT(presEid, 'presencia'), { [pKey(me)]: { mail: me, tab: curTab(), t: Date.now() } }, { merge: true }).catch(() => {});
 function presDraw() {
   const now = Date.now(), on = Object.values(presData).filter(p => p && p.mail && now - p.t < 75000).sort((a, b) => (a.mail === me ? -1 : b.mail === me ? 1 : a.mail.localeCompare(b.mail)));
   const others = on.filter(p => p.mail !== me);
@@ -1075,62 +1283,16 @@ function presDraw() {
     + `<span class="on-tx">${others.length ? 'En línea: ' + others.map(p => `${esc(pName(p.mail))} (${esc(tabN(p.tab))})`).join(', ') : 'Solo tú en línea'}</span>`;
 }
 function presStart() {
-  beat(); presT = setInterval(beat, 30000); presR = setInterval(presDraw, 15000);
-  unsubPres = onSnapshot(PRES, s => { presData = s.exists() ? s.data() : {}; presDraw(); }, () => {});
+  presEid = EID; beat(); presT = setInterval(beat, 30000); presR = setInterval(presDraw, 15000);
+  unsubPres = onSnapshot(DAT(presEid, 'presencia'), s => { presData = s.exists() ? s.data() : {}; presDraw(); }, () => {});
   document.addEventListener('click', presTab, true);
 }
 function presTab(e) { if (e.target.closest && e.target.closest('[data-tab]')) setTimeout(beat, 50); }
 function presStop() {
-  if (presT) { clearInterval(presT); clearInterval(presR); presT = presR = null; document.removeEventListener('click', presTab, true); if (me) setDoc(PRES, { [pKey(me)]: deleteField() }, { merge: true }).catch(() => {}); }
-  if (unsubPres) { unsubPres(); unsubPres = null; } $('#ubOn').innerHTML = '';
+  if (presT) { clearInterval(presT); clearInterval(presR); presT = presR = null; document.removeEventListener('click', presTab, true); if (me && presEid) setDoc(DAT(presEid, 'presencia'), { [pKey(me)]: deleteField() }, { merge: true }).catch(() => {}); }
+  if (unsubPres) { unsubPres(); unsubPres = null; } presEid = null; $('#ubOn').innerHTML = '';
 }
-window.addEventListener('pagehide', () => { if (presT && me) setDoc(PRES, { [pKey(me)]: deleteField() }, { merge: true }).catch(() => {}); });
+window.addEventListener('pagehide', () => { if (presT && me && presEid) setDoc(DAT(presEid, 'presencia'), { [pKey(me)]: deleteField() }, { merge: true }).catch(() => {}); });
 document.addEventListener('visibilitychange', () => { if (presT && !document.hidden) beat(); });
-
-function privStart() {
-  window.LOPS_privPush = () => setDoc(PRV, clean(window.LOPS.getPriv())).catch(() => sync('No se pudo guardar la rentabilidad'));
-  let firstP = true;
-  unsubP = onSnapshot(PRV, s => {
-    if (s.metadata.hasPendingWrites) return;
-    const legacy = window.LOPS.get().x2 && window.LOPS.get().x2.ing;
-    if (s.exists()) window.LOPS.setPriv(s.data());
-    if (firstP) { firstP = false; if (legacy) { if (!s.exists() || !s.data().ing) { window.LOPS.setPriv({ ing: legacy }); window.LOPS_privPush(); } push(true); } }
-  }, () => {});
-}
-function push(now) {
-  clearTimeout(timer); sync('Guardando…');
-  const go = () => { const s = clean(window.LOPS.get()); if (s.x2) delete s.x2.ing; return setDoc(EST, s); }; const go2 = () => go().then(() => sync('Guardado')).catch(e => sync(e && e.code === 'permission-denied' ? 'Sin permiso para guardar' : 'Sin conexión, reintenta'));
-  if (now) go2(); else timer = setTimeout(go2, 700);
-}
-
-const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function users() {
-  if (!acc) return;
-  const isA = acc.admin === me;
-  $('#ubUsers').hidden = !isA;
-  $('#uList').innerHTML = `<div class="urow"><span>${esc(acc.admin)}</span><small>Administrador</small></div>` +
-    (acc.editores || []).map(m => `<div class="urow"><span>${esc(m)}</span>${isA ? `<button data-urm="${esc(m)}">Quitar</button>` : '<small>Editor</small>'}</div>`).join('');
-}
-$('#ubUsers').onclick = () => { users(); $('#uMsg').textContent = ''; $('#uDlg').hidden = false; $('#uNew').focus(); };
-$('#uX').onclick = () => { $('#uDlg').hidden = true; };
-$('#uDlg').onclick = e => { if (e.target.id === 'uDlg') $('#uDlg').hidden = true; };
-$('#uAdd').onclick = async () => {
-  const m = $('#uNew').value.trim().toLowerCase(), msg = $('#uMsg');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) { msg.textContent = 'Escribe un correo válido.'; return; }
-  const pw = $('#uPass').value;
-  if (pw) {
-    if (pw.length < 6) { msg.textContent = 'La contraseña debe tener al menos 6 caracteres.'; return; }
-    msg.textContent = 'Creando usuario…';
-    try { const sec = initializeApp(CFG, 'alta-' + Date.now()), sa = getAuth(sec); await createUserWithEmailAndPassword(sa, m, pw); await signOut(sa); }
-    catch (e) { if (!e || e.code !== 'auth/email-already-in-use') { msg.textContent = 'No se pudo crear el usuario: ' + authMsg(e); return; } }
-  }
-  if (m === acc.admin || (acc.editores || []).includes(m)) { msg.textContent = pw ? 'Usuario creado; ese correo ya tenía acceso.' : 'Ese correo ya tiene acceso.'; return; }
-  try { await updateDoc(ACC, { editores: arrayUnion(m) }); $('#uNew').value = ''; $('#uPass').value = ''; msg.textContent = 'Añadido: ' + m + (pw ? ' (con contraseña)' : ' (con Google)'); }
-  catch (e) { msg.textContent = 'No se pudo añadir (' + (e.code || 'error') + ').'; }
-};
-$('#uList').onclick = async e => {
-  const b = e.target.closest('[data-urm]'); if (!b) return;
-  try { await updateDoc(ACC, { editores: arrayRemove(b.dataset.urm) }); } catch (err) { $('#uMsg').textContent = 'No se pudo quitar.'; }
-};
 </script>
 </body></html>
