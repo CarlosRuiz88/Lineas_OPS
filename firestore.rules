@@ -25,6 +25,10 @@ service cloud.firestore {
     match /app/estado {
       allow read, write: if exists(accesoPath()) && autorizado();
     }
+    // Quién está conectado
+    match /app/presencia {
+      allow read, write: if exists(accesoPath()) && autorizado();
+    }
     // Rentabilidad (ingresos): solo el administrador
     match /app/privado {
       allow read, write: if exists(accesoPath()) && esAdmin();

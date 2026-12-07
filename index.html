@@ -109,6 +109,10 @@ td.nn{color:var(--org);font-weight:600}
 .ub{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;margin-top:10px;opacity:.95}
 .ub button{min-height:34px;padding:0 10px;font-size:14px;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)}
 .ub #ubSync{opacity:.75}
+.on-list{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-right:6px}
+.on-av{position:relative;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#fff;color:#1d4e89;font:700 13px Barlow,sans-serif;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+.on-av::after{content:"";position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:#2fb344;box-shadow:0 0 0 2px #1d4e89}
+.on-tx{font-size:13px;opacity:.85}
 .urow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
 .urow small{color:var(--mute)}
 </style>
@@ -119,7 +123,7 @@ td.nn{color:var(--org);font-weight:600}
     <div><h1>Líneas OPS</h1><div class="sub">CAINIAO - OPS · reparto por línea y responsable</div></div>
     <div class="date">Hoy, <b id="fecha"></b></div>
   </div>
-  <div class="ub" id="ub" hidden><span id="ubMail"></span><span id="ubSync"></span><button id="ubUsers" hidden>Usuarios</button><button id="ubOut">Salir</button></div>
+  <div class="ub" id="ub" hidden><span class="on-list" id="ubOn"></span><span id="ubMail"></span><span id="ubSync"></span><button id="ubUsers" hidden>Usuarios</button><button id="ubOut">Salir</button></div>
 <div class="tabs"><button class="on" data-tab="prev">Previsión</button><button data-tab="fact">Facturación</button><button data-tab="pay">Pagos</button><button data-tab="rent" id="tabRent" hidden>Rentabilidad</button></div></div></header>
 
 <main class="band" style="padding-top:0"><div class="wrap"><div id="secPrev">
@@ -957,7 +961,7 @@ $('#foot').textContent = 'Previsión = pedidos ya en almacén + pedidos que lleg
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, arrayUnion, arrayRemove } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, arrayUnion, arrayRemove, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const CFG = {
   apiKey: 'AIzaSyA9DiAqMPaQovuihlpAUvEEQLSuDQBAWuI',
   authDomain: 'lineas-ops.firebaseapp.com',
@@ -1002,6 +1006,7 @@ $('#ubOut').onclick = () => signOut(auth);
 if (!LOGIN) { me = 'Acceso público'; acc = { admin: '' }; gate('Cargando datos…', false, false); $('#ubOut').hidden = true; start(); }
 else onAuthStateChanged(auth, async u => {
   if (unsubE) { unsubE(); unsubE = null; } if (unsubA) { unsubA(); unsubA = null; } if (unsubP) { unsubP(); unsubP = null; }
+  presStop();
   window.LOPS_push = null; window.LOPS_privPush = null; window.LOPS.setPriv({}); $('#ub').hidden = true; $('#uDlg').hidden = true; $('#tabRent').hidden = true; if ($('#tabRent').classList.contains('on')) document.querySelector('[data-tab=prev]').click();
   if (!u) return gate('Entra para ver y editar las líneas.', true, false);
   me = (u.email || '').toLowerCase();
@@ -1026,7 +1031,35 @@ function start() {
     if (first) { first = false; $('#gate').hidden = true; sync('Sincronizado'); if (isA) privStart(); }
   }, () => gate(LOGIN ? '' : 'No se pudo cargar la base de datos. Recarga la página.', false, false) || (LOGIN && noAccess()));
   window.LOPS_push = () => push(false);
+  if (LOGIN) presStart();
 }
+/* --- Quién está conectado --- */
+const PRES = doc(db, 'app', 'presencia'), TABN = { prev: 'Previsión', fact: 'Facturación', pay: 'Pagos', rent: 'Rentabilidad' };
+let presT = null, presR = null, unsubPres = null, presData = {};
+const pKey = m => m.replace(/[^a-z0-9]/gi, '_');
+const pName = m => { const l = m.split('@')[0].replace(/[._-]+/g, ' ').trim(); return l ? l[0].toUpperCase() + l.slice(1) : m; };
+const curTab = () => (document.querySelector('[data-tab].on') || {}).dataset?.tab || 'prev';
+const tabN = x => (x === 'rent' && !(acc && acc.admin === me)) ? 'conectado' : (TABN[x] || x || '');
+const beat = () => setDoc(PRES, { [pKey(me)]: { mail: me, tab: curTab(), t: Date.now() } }, { merge: true }).catch(() => {});
+function presDraw() {
+  const now = Date.now(), on = Object.values(presData).filter(p => p && p.mail && now - p.t < 75000).sort((a, b) => (a.mail === me ? -1 : b.mail === me ? 1 : a.mail.localeCompare(b.mail)));
+  const others = on.filter(p => p.mail !== me);
+  $('#ubOn').innerHTML = on.map(p => `<span class="on-av" title="${esc(p.mail)}${p.mail === me ? ' (tú)' : ''} · ${esc(tabN(p.tab))}">${esc(pName(p.mail).slice(0, 2).toUpperCase())}</span>`).join('')
+    + `<span class="on-tx">${others.length ? 'En línea: ' + others.map(p => `${esc(pName(p.mail))} (${esc(tabN(p.tab))})`).join(', ') : 'Solo tú en línea'}</span>`;
+}
+function presStart() {
+  beat(); presT = setInterval(beat, 30000); presR = setInterval(presDraw, 15000);
+  unsubPres = onSnapshot(PRES, s => { presData = s.exists() ? s.data() : {}; presDraw(); }, () => {});
+  document.addEventListener('click', presTab, true);
+}
+function presTab(e) { if (e.target.closest && e.target.closest('[data-tab]')) setTimeout(beat, 50); }
+function presStop() {
+  if (presT) { clearInterval(presT); clearInterval(presR); presT = presR = null; document.removeEventListener('click', presTab, true); if (me) setDoc(PRES, { [pKey(me)]: deleteField() }, { merge: true }).catch(() => {}); }
+  if (unsubPres) { unsubPres(); unsubPres = null; } $('#ubOn').innerHTML = '';
+}
+window.addEventListener('pagehide', () => { if (presT && me) setDoc(PRES, { [pKey(me)]: deleteField() }, { merge: true }).catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (presT && !document.hidden) beat(); });
+
 function privStart() {
   window.LOPS_privPush = () => setDoc(PRV, clean(window.LOPS.getPriv())).catch(() => sync('No se pudo guardar la rentabilidad'));
   let firstP = true;
