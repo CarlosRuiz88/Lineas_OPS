@@ -1283,9 +1283,10 @@ function presDraw() {
     + `<span class="on-tx">${others.length ? 'En línea: ' + others.map(p => `${esc(pName(p.mail))} (${esc(tabN(p.tab))})`).join(', ') : 'Solo tú en línea'}</span>`;
 }
 function presStart() {
-  presEid = EID; beat(); presT = setInterval(beat, 30000); presR = setInterval(presDraw, 15000);
+  presEid = EID; beat(); presT = setInterval(beat, 30000); document.addEventListener('click', presTab, true);
+  if (!isSA) return; // solo el superadministrador ve quién está conectado
+  presR = setInterval(presDraw, 15000);
   unsubPres = onSnapshot(DAT(presEid, 'presencia'), s => { presData = s.exists() ? s.data() : {}; presDraw(); }, () => {});
-  document.addEventListener('click', presTab, true);
 }
 function presTab(e) { if (e.target.closest && e.target.closest('[data-tab]')) setTimeout(beat, 50); }
 function presStop() {

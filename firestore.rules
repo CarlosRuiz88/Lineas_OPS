@@ -20,7 +20,10 @@ service cloud.firestore {
         && request.resource.data.admin == resource.data.admin && request.resource.data.editores is list;
     }
     match /app/estado { allow read, write: if exists(accesoPath()) && autorizado(); }
-    match /app/presencia { allow read, write: if exists(accesoPath()) && autorizado(); }
+    match /app/presencia {
+      allow read: if exists(accesoPath()) && esAdmin();        // solo el superadministrador ve quién está conectado
+      allow write: if exists(accesoPath()) && autorizado();
+    }
     match /app/privado { allow read, write: if exists(accesoPath()) && esAdmin(); }
 
     // ---------- Multiempresa ----------
@@ -36,9 +39,11 @@ service cloud.firestore {
       allow update: if sa() || (adminE(e)
         && request.resource.data.admin == resource.data.admin
         && request.resource.data.editores is list);
-      // estado y presencia: todos los usuarios de la empresa; privado (rentabilidad): solo su administrador
+      // estado: todos los usuarios de la empresa · privado (rentabilidad): solo su administrador
+      // presencia: todos la actualizan, pero solo el superadministrador la puede ver
       match /datos/{d} {
-        allow read, write: if sa() || (d == 'privado' && adminE(e)) || (d != 'privado' && miembro(e));
+        allow read: if sa() || (d == 'privado' && adminE(e)) || (d == 'estado' && miembro(e));
+        allow write: if sa() || (d == 'privado' && adminE(e)) || (d != 'privado' && miembro(e));
       }
     }
     // A qué empresa pertenece cada usuario
