@@ -298,10 +298,10 @@ function render() {
   $('#kA').textContent = fmt(tA); $('#kN').textContent = fmt(tN); $('#kT').textContent = fmt(tA + tN);
   if (S.fecha) { const d = new Date(S.fecha + 'T12:00:00'); d.setDate(d.getDate() + 1); $('#kDia').textContent = 'Previsión para el ' + d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'numeric' }); }
   const as = assigned();
-  const orphan = [...new Set([...Object.keys(A), ...Object.keys(N)])].filter(c => !as.has(c)).sort();
+  const ign = S.ignorados || [], orphanAll = [...new Set([...Object.keys(A), ...Object.keys(N)])].filter(c => !as.has(c)).sort(), orphan = orphanAll.filter(c => !ign.includes(c)), ignHere = orphanAll.filter(c => ign.includes(c));
   const opts = S.lineas.map(l => `<option value="${esc(l.id)}">${esc(l.nombre)}</option>`).join('');
-  $('#alerts').innerHTML = orphan.length ? `<div class="alert"><b>${orphan.length} código${orphan.length > 1 ? 's' : ''} sin línea:</b> ${orphan.map(c => `${esc(c)} (${fmt((A[c] || 0) + (N[c] || 0))} pedidos)`).join(', ')}. Cuentan en la previsión total, pero en ninguna línea.
-    <div class="row"><select id="orCp">${orphan.map(c => `<option>${esc(c)}</option>`).join('')}</select><span>→</span><select id="orLn">${opts}</select><button id="orGo">Asignar</button></div></div>` : '';
+  $('#alerts').innerHTML = (orphan.length ? `<div class="alert"><b>${orphan.length} código${orphan.length > 1 ? 's' : ''} sin línea:</b> ${orphan.map(c => `${esc(c)} (${fmt((A[c] || 0) + (N[c] || 0))} pedidos)`).join(', ')}. Cuentan en la previsión total, pero en ninguna línea.
+    <div class="row"><select id="orCp">${orphan.map(c => `<option>${esc(c)}</option>`).join('')}</select><span>→</span><select id="orLn">${opts}</select><button id="orGo">Asignar</button><button id="orIgn">Desestimar</button></div></div>` : '') + (ignHere.length ? `<p class="msg" style="margin:0 0 12px">Sin línea y desestimados: ${ignHere.map(c => `${esc(c)} (${fmt((A[c] || 0) + (N[c] || 0))} pedidos)`).join(', ')}. Siguen contando en la previsión total. <button class="lnk" id="orShow">Volver a mostrar</button></p>` : '');
   const max = Math.max(1, ...S.lineas.map(l => sum(l.cps, A) + sum(l.cps, N)));
   $('#grid').innerHTML = S.lineas.map(l => {
     const a = sum(l.cps, A), n = sum(l.cps, N);
@@ -822,6 +822,8 @@ document.addEventListener('click', e => {
     else { t.dataset.sure = '1'; t.textContent = '¿Seguro? Pulsa otra vez'; t.className = 'warn'; }
   }
   else if (t.id === 'orGo') { const c = $('#orCp').value, l = findL($('#orLn').value); if (l) { l.cps.push(c); change(); } }
+  else if (t.id === 'orIgn') { const c = $('#orCp').value; S.ignorados = [...new Set([...(S.ignorados || []), c])]; change(); }
+  else if (t.id === 'orShow') { S.ignorados = []; change(); }
 });
 
 function summary() {
