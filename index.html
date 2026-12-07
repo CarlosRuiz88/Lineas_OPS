@@ -362,7 +362,7 @@ function fxReps() {
   const F = S.fact && S.fact.rows && S.fact.rows.length ? S.fact : null, XA = x2Agg(), m = new Map();
   (F ? F.rows : []).forEach(x => { const k = nk(x.r); if (!m.has(k)) m.set(k, { name: x.r, rows: [], ex: null }); m.get(k).rows.push(x); });
   XA.forEach((e, k) => { if (!m.has(k)) m.set(k, { name: e.name, rows: [], ex: null }); m.get(k).ex = e; });
-  const tar = tarCP(F), tp = F ? +F.tp || 0 : 0, o = x => x.pu + x.p1, IV = ivaF();
+  const tar = tarCP(F), tp = F ? tpF(F) : 0, o = x => x.pu + x.p1, IV = ivaF();
   const list = [...m.values()].sort((a, b) => a.name.localeCompare(b.name, 'es')).map(r => {
     const O = r.rows.reduce((s, x) => s + o(x), 0), P = r.rows.reduce((s, x) => s + x.p2, 0);
     const iE = r.rows.reduce((s, x) => s + o(x) * (+tar[x.cp] || 0) + x.p2 * tp, 0), iX = r.ex ? x2Imp(r.ex) : 0;
@@ -389,7 +389,7 @@ function fxRender() {
   let det = '';
   if (R.rows.length) det = `<tr class="sec"><td colspan="4">ENTREGAS ORDINARIAS</td></tr>` + ords.map(x => `<tr><td>CP ${esc(x.cp)}</td><td>${fmt(o(x))}</td><td><input class="inp tin" inputmode="decimal" data-tar="${esc(x.cp)}" value="${tar[x.cp] ?? ''}" aria-label="Tarifa CP ${esc(x.cp)}"></td><td>${tar[x.cp] ? eur(o(x) * tar[x.cp]) : '–'}</td></tr>`).join('')
     + `<tr class="stt"><td>Subtotal ordinarias</td><td>${fmt(R.O)}</td><td></td><td>${em(iO)}</td></tr>`
-    + `<tr class="sec"><td colspan="4">ENTREGAS PUDO <span style="font-weight:500">· tarifa única</span> <input class="inp tin" inputmode="decimal" data-tp="1" value="${F.tp ?? ''}" aria-label="Tarifa PUDO"></td></tr>` + pus.map(x => `<tr><td>PUDO · CP ${esc(x.cp)}</td><td>${fmt(x.p2)}</td><td>${tp ? eur(tp).replace(' €', '') : ''}</td><td>${tp ? eur(x.p2 * tp) : '–'}</td></tr>`).join('')
+    + `<tr class="sec"><td colspan="4">ENTREGAS PUDO <span style="font-weight:500">· tarifa única</span> <input class="inp tin" inputmode="decimal" data-tp="1" value="${String(tpF(F)).replace('.', ',')}" aria-label="Tarifa PUDO"></td></tr>` + pus.map(x => `<tr><td>PUDO · CP ${esc(x.cp)}</td><td>${fmt(x.p2)}</td><td>${tp ? eur(tp).replace(' €', '') : ''}</td><td>${tp ? eur(x.p2 * tp) : '–'}</td></tr>`).join('')
     + `<tr class="stt"><td>Subtotal PUDO</td><td>${fmt(R.P)}</td><td></td><td>${em(iP)}</td></tr>`
     + `<tr class="stt"><td>Total entregado</td><td>${fmt(R.O + R.P)}</td><td></td><td>${em(iO + iP)}</td></tr>`;
   const XT = x2Tar();
@@ -409,7 +409,7 @@ function fxSheet(R, F, tar, o) {
     a.push(['ENTREGAS ORDINARIAS', 'CANTIDAD', 'TARIFA', 'IMPORTE']);
     if (ords.length) { const r0 = a.length + 1; ords.forEach(x => { const r = a.length + 1; a.push(['CP ' + x.cp, o(x), tar[x.cp] ?? '', { t: 'n', f: `IF(C${r}="",0,B${r}*C${r})` }]); }); const r1 = a.length; subs.push(a.length + 1); a.push(['Subtotal ordinarias', { t: 'n', f: `SUM(B${r0}:B${r1})` }, '', { t: 'n', f: `SUM(D${r0}:D${r1})` }]); }
     a.push([], ['ENTREGAS PUDO', 'CANTIDAD', 'TARIFA', 'IMPORTE']);
-    if (pus.length) { const r0 = a.length + 1; pus.forEach(x => { const r = a.length + 1; a.push(['PUDO · CP ' + x.cp, x.p2, F.tp ?? '', { t: 'n', f: `IF(C${r}="",0,B${r}*C${r})` }]); }); const r1 = a.length; subs.push(a.length + 1); a.push(['Subtotal PUDO', { t: 'n', f: `SUM(B${r0}:B${r1})` }, '', { t: 'n', f: `SUM(D${r0}:D${r1})` }]); }
+    if (pus.length) { const r0 = a.length + 1; pus.forEach(x => { const r = a.length + 1; a.push(['PUDO · CP ' + x.cp, x.p2, tpF(F), { t: 'n', f: `IF(C${r}="",0,B${r}*C${r})` }]); }); const r1 = a.length; subs.push(a.length + 1); a.push(['Subtotal PUDO', { t: 'n', f: `SUM(B${r0}:B${r1})` }, '', { t: 'n', f: `SUM(D${r0}:D${r1})` }]); }
     a.push([]); subs.length && (subs.te = a.length + 1);
     a.push(['TOTAL ENTREGADO', { t: 'n', f: subs.map(r => 'B' + r).join('+') || '0' }, '', { t: 'n', f: subs.map(r => 'D' + r).join('+') || '0' }]);
     subs.te = a.length;
@@ -576,6 +576,8 @@ document.addEventListener('click', async e => {
 
 /* ===== Precios por CP, IVA y rentabilidad ===== */
 const TAR0 = {"23001": 1, "23002": 1, "23003": 1, "23004": 1, "23005": 1, "23006": 1, "23007": 1, "23008": 1, "23009": 1, "23100": 0.9, "23110": 1.1, "23120": 1.3, "23130": 1.3, "23140": 1.3, "23150": 1.1, "23160": 1.1, "23170": 1.1, "23180": 1, "23190": 1.3, "23191": 1.3, "23192": 1.3, "23193": 1.3, "23194": 1.1, "23500": 1, "23530": 1.2, "23537": 1, "23538": 1.2, "23540": 1.2, "23560": 1, "23568": 1, "23569": 1, "23600": 1.05, "23610": 1.5, "23614": 1.3, "23615": 1.1, "23640": 1.1, "23649": 1, "23650": 1.1, "23658": 1, "23659": 1.1, "23660": 1.1, "23669": 1.1, "23670": 1.1, "23680": 1.1, "23684": 1.2, "23685": 1.2, "23686": 1.1, "23687": 1.1, "23688": 1.1, "23689": 1.1, "23690": 1.1, "23691": 1.1, "23692": 1.1, "23693": 1.1, "23746": 1.1, "23750": 1.2, "23760": 1.2, "23780": 1.1, "23790": 1.1};
+const TP0 = 0.30;
+const tpF = F => (F && F.tp != null && F.tp !== '' && !isNaN(+F.tp)) ? +F.tp : TP0;
 const ivaF = () => S.ivaPago === false ? 1 : 1.21;
 function tarCP(F) { const t = Object.assign({}, TAR0, (F && F.tar) || {}, S.tarCP || {}); Object.keys(t).forEach(k => { if (t[k] == null || t[k] === '') delete t[k]; }); return t; }
 document.addEventListener('change', async e => {
@@ -641,7 +643,7 @@ function rentRender() {
   <tr><td><input class="inp" style="width:100%" id="pNew" placeholder="Nombre"></td><td><input class="inp" style="width:100%" id="pPue" placeholder="Puesto"></td><td><input class="inp tin" style="width:8em" inputmode="decimal" id="pCos" placeholder="0,00"> €</td><td><button class="pri" id="pAdd">Añadir</button></td></tr>
   ${PER.length ? `<tr class="tot"><td>TOTAL</td><td></td><td>${eur(cPer)}</td><td></td></tr>` : ''}</tbody></table></div>
   <p class="msg">Coste total para la empresa (total devengado + Seguridad Social a cargo de la empresa), punto 6 de la nómina. Solo lo ves tú; se descuenta en el beneficio neto.</p>
-  <p class="msg">Pago a repartidores ${IV > 1 ? 'con IVA (21 %)' : 'sin IVA'}${F && !(+F.tp) && list.some(r => r.P) ? ' · <b>Falta la tarifa PUDO</b> (ponla en el resumen de un repartidor en Facturación): ahora las PUDO 2ª+ cuentan a 0 €' : ''}${!F ? ' · Falta el Excel de entregas (LDS) en Facturación: el pago a repartidores sale a 0' : ''}. Las penalizaciones no llevan IVA.</p>
+  <p class="msg">Pago a repartidores ${IV > 1 ? 'con IVA (21 %)' : 'sin IVA'}${F && !tpF(F) && list.some(r => r.P) ? ' · <b>Falta la tarifa PUDO</b> (ponla en el resumen de un repartidor en Facturación): ahora las PUDO 2ª+ cuentan a 0 €' : ''}${!F ? ' · Falta el Excel de entregas (LDS) en Facturación: el pago a repartidores sale a 0' : ''}. Las penalizaciones no llevan IVA.</p>
   <div class="fxh"><h2>Por repartidor</h2></div>
   <div class="fxw"><table><thead><tr><th>Repartidor</th><th>Paquetes</th><th>Ingresos</th><th>Pago</th><th>Bruto</th><th>Bruto / paq.</th><th>Penaliz.</th><th>Neto</th><th>Neto / paq.</th></tr></thead><tbody>
   ${rows.map(r => `<tr><td>${esc(r.name)}</td><td>${fmt(r.n)}</td><td>${eur(r.ing)}</td><td>${eur(r.p)}</td><td style="${col(r.b)}">${eur(r.b)}</td><td>${m(r.b, r.n)}</td><td>${r.pen ? eur(r.pen) : '–'}</td><td class="pv" style="${col(r.ne)}">${eur(r.ne)}</td><td>${m(r.ne, r.n)}</td></tr>`).join('')}</tbody></table></div>
