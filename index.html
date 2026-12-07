@@ -2,6 +2,7 @@
 <html lang="es"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#343a40">
 <title>OPS Europe Logistics, SL</title>
 <link data-keep="" rel="icon" type="image/png" href="favicon.png">
 <link data-keep="" rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,7 +15,7 @@ PICTURE: el propio tablero de líneas con su barra de carga; arriba, los tres to
 COLOUR: los del logo: blanco, grafito #343a40 dominante, oro #b8963e como acento (líneas, "llegan", alertas), plata para bordes.
 TYPE: Montserrat (geométrica, como el logotipo) para rótulos y cifras, Inter para texto. LAYOUT: cabecera con totales, panel de carga de datos, rejilla de tarjetas.
 */
-:root{color-scheme:light dark;--bg:light-dark(#f4f4f3,#151719);--card:light-dark(#fff,#1f2327);--ink:light-dark(#1f2326,#eceef0);--mute:light-dark(#6b7078,#a3a8ae);--line:light-dark(#e1e2e4,#343940);--blue:light-dark(#343a40,#d5d8dc);--blue2:light-dark(#eef0f2,#2a2f35);--org:light-dark(#a8822a,#d9b45a);--org2:light-dark(#faf4e4,#3a3220)}
+:root{color-scheme:light dark;--brand:#343a40;--brand-d:#2b3035;--brand-t:#eef0f2;--accent:#b8963e;--accent-l:#e2c275;--accent-txt:#a8822a;--accent-t:#faf4e4;--bg:light-dark(#f4f4f3,#151719);--card:light-dark(#fff,#1f2327);--ink:light-dark(#1f2326,#eceef0);--mute:light-dark(#6b7078,#a3a8ae);--line:light-dark(#e1e2e4,#343940);--blue:light-dark(var(--brand),#d5d8dc);--blue2:light-dark(var(--brand-t),#2a2f35);--org:light-dark(var(--accent-txt),var(--accent-l));--org2:light-dark(var(--accent-t),#3a3220)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -22,7 +23,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 h1,h2,.num,.cond{font-family:"Montserrat",Inter,sans-serif}
 .band{padding:20px max(4vw,14px)}
 .wrap{max-width:1240px;margin:0 auto}
-header.band{background:#fff;color:#1f2326;padding-bottom:18px;border-bottom:4px solid #b8963e}
+header.band{background:#fff;color:#1f2326;padding-bottom:18px;border-bottom:4px solid var(--accent)}
 .brand{display:flex;align-items:center;gap:16px}.logo{height:76px;width:auto;background:#fff;border-radius:12px;padding:4px;flex:none}
 :root[data-theme=dark] header.band{background:#1f2327;color:#eceef0}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) header.band{background:#1f2327;color:#eceef0}}
@@ -31,13 +32,13 @@ h1{font-size:clamp(20px,4.2vw,34px);line-height:1.1;margin:0;letter-spacing:-.2p
 .sub{opacity:.85;font-size:15px}
 .date{display:flex;align-items:center;gap:8px;font-size:15px}
 .date input{font:inherit;font-size:16px;border:0;border-radius:8px;padding:8px 10px;min-height:44px}
-.hero.body{background:#343a40;color:#fff;margin-top:18px;border-radius:14px;border-left:6px solid #b8963e}
+.hero.body{background:var(--brand);color:#fff;margin-top:18px;border-radius:14px;border-left:6px solid var(--accent)}
 .hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 28px;margin-top:18px;background:rgba(255,255,255,.1);border-radius:14px;padding:16px 18px}
 .hero span{font-size:16px;opacity:.9}
 .hero>div:first-child b{display:block;font-family:"Montserrat",Inter,sans-serif;font-size:clamp(64px,14vw,104px);line-height:.95}
 .parts{display:flex;align-items:flex-end;gap:14px;font-size:14px;opacity:.95}
 .parts b{display:block;font-family:"Montserrat",Inter,sans-serif;font-size:clamp(28px,6vw,38px);line-height:1}
-.parts .o b{color:#e2c275}.plus{font-size:28px;opacity:.7;padding-bottom:16px}
+.parts .o b{color:var(--accent-l)}.plus{font-size:28px;opacity:.7;padding-bottom:16px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:-14px;position:relative}
 .panel h2{font-size:24px;margin:0 0 4px}
 .imp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:10px}
@@ -96,7 +97,7 @@ td.nn{color:var(--org);font-weight:600}
 .dlg img{width:100%;height:auto;border-radius:8px;border:1px solid var(--line)}
 .foot{font-size:13px;color:var(--mute);padding-bottom:40px}
 @media(max-width:600px){.imp{grid-template-columns:1fr}.kpi{padding:10px}.kpi span{font-size:13px}}
-.tabs{display:flex;gap:8px;margin-top:16px}.tabs{flex-wrap:wrap}.tabs button{background:transparent;color:inherit;border-color:var(--line);font-size:15px}.tabs button.on{background:var(--blue);color:var(--card);border-color:var(--blue);box-shadow:inset 0 -3px 0 #b8963e}
+.tabs{display:flex;gap:8px;margin-top:16px}.tabs{flex-wrap:wrap}.tabs button{background:transparent;color:inherit;border-color:var(--line);font-size:15px}.tabs button.on{background:var(--blue);color:var(--card);border-color:var(--blue);box-shadow:inset 0 -3px 0 var(--accent)}
 .btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
 .fxw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:12px}
 .fxh{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin:22px 0 4px}.fxh h2{font-size:26px;margin:0}
@@ -105,14 +106,14 @@ td.nn{color:var(--org);font-weight:600}
 .lnk{border:0;background:none;color:var(--blue);min-height:36px;padding:0;text-decoration:underline;font-size:15px}
 .kp{display:flex;flex-wrap:wrap;gap:20px;margin-top:12px}.kp div{font-size:13px;color:var(--mute)}.kp b{display:block;font:700 34px/1 'Montserrat',Inter,sans-serif;color:var(--blue)}
 @media(prefers-reduced-motion:no-preference){.load i{transition:width .4s ease}}
-.gate{position:fixed;inset:0;background:#2b3035;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px}
+.gate{position:fixed;inset:0;background:var(--brand-d);z-index:20;display:flex;align-items:center;justify-content:center;padding:20px}
 .gbox{background:var(--card);color:var(--ink);border-radius:16px;padding:28px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .gbox h2{margin:0;font:700 40px/1 "Montserrat",Inter,sans-serif;color:var(--blue)}.gbox p{margin:0}
 .ub{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;margin-top:10px;opacity:.95}
 .ub button{min-height:34px;padding:0 10px;font-size:14px;background:transparent;color:inherit;border-color:var(--line)}
 .ub #ubSync{opacity:.75}
 .on-list{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-right:6px}
-.on-av{position:relative;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#343a40;color:#fff;font:700 12px Inter,sans-serif;box-shadow:0 0 0 2px #b8963e}
+.on-av{position:relative;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--brand);color:#fff;font:700 12px Inter,sans-serif;box-shadow:0 0 0 2px var(--accent)}
 .on-av::after{content:"";position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:#2fb344;box-shadow:0 0 0 2px #fff}
 .on-tx{font-size:13px;opacity:.85}
 .urow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
@@ -216,6 +217,8 @@ td.nn{color:var(--org);font-weight:600}
         <label class="lbl">Nombre de la empresa<input class="inp" id="cfNom"></label>
         <label class="lbl">Cliente / etiqueta (aparece en la cabecera y en las imágenes)<input class="inp" id="cfEtq" placeholder="CAINIAO"></label>
         <div class="row"><img id="cfLogoPrev" alt="" style="height:56px;border-radius:8px;background:#fff" hidden><label class="btn">Subir logo<input type="file" id="cfLogo" accept="image/*"></label><button id="cfLogoDel">Quitar logo</button></div>
+        <div class="msg">Al subir el logo, la apariencia de la app y de las imágenes se adapta sola a sus colores. Puedes ajustarlos aquí:</div>
+        <div class="row"><label class="msg">Color principal <input type="color" id="cfPri" style="width:52px;height:40px;border:0;background:none;vertical-align:middle"></label><label class="msg">Color de acento <input type="color" id="cfAcc" style="width:52px;height:40px;border:0;background:none;vertical-align:middle"></label><button id="cfTemaLogo">Volver a sacarlos del logo</button></div>
         <div class="row"><button class="pri" id="cfSave">Guardar datos</button><span class="msg" id="cfMsg"></span></div>
       </div>
       <div class="box">
@@ -699,6 +702,45 @@ function rentRender() {
   <p class="msg">Ordenado de menor a mayor margen. Pago por paquete = precio del CP${IV > 1 ? ' × 1,21' : ''} (entrega ordinaria).${sinP.length ? ` ${sinP.length} CP sin precio: ${sinP.map(c => esc(c.cp)).join(', ')}.` : ''}</p>`;
 }
 
+/* ===== Apariencia por empresa (colores sacados del logo) ===== */
+const T_OPS = { pri: '#343a40', acc: '#b8963e' }, T_DEF = { pri: '#334155', acc: '#0f766e' };
+let THM = {};
+const hex2 = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
+const rgb2 = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const lum = a => { const c = a.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+const contr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+const darkTo = (a, min) => { let c = a.slice(); for (let i = 0; i < 30 && contr(c, [255, 255, 255]) < min; i++) c = mix(c, [0, 0, 0], .08); return c; };
+function aplicarTema(T) {
+  const p = darkTo(hex2(T.pri), 7), a = hex2(T.acc), W = [255, 255, 255];
+  THM = { pri: rgb2(p), acc: rgb2(a), accT: rgb2(darkTo(a, 3.2)), priT: rgb2(mix(p, W, .9)) };
+  const s = document.documentElement.style, set = (k, v) => s.setProperty(k, v);
+  set('--brand', THM.pri); set('--brand-d', rgb2(mix(p, [0, 0, 0], .2))); set('--brand-t', THM.priT);
+  set('--accent', THM.acc); set('--accent-l', rgb2(mix(a, W, .35))); set('--accent-txt', THM.accT); set('--accent-t', rgb2(mix(a, W, .88)));
+  const mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = THM.pri;
+}
+aplicarTema(T_OPS);
+function temaEmpresa(E) { return (E && E.tema && E.tema.pri) ? E.tema : (E && E.logo === 'logo.png') ? T_OPS : T_DEF; }
+// Colores del logo: el dominante oscuro como principal y el más llamativo como acento
+function coloresLogo(cv) {
+  const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, b = new Map();
+  for (let i = 0; i < d.length; i += 4 * 3) {
+    const r = d[i], g = d[i + 1], bl = d[i + 2], al = d[i + 3]; if (al < 200) continue;
+    const mx = Math.max(r, g, bl), mn = Math.min(r, g, bl); if (mn > 225) continue;
+    const k = (r >> 4) + ',' + (g >> 4) + ',' + (bl >> 4); const e = b.get(k) || { n: 0, r: 0, g: 0, b: 0 }; e.n++; e.r += r; e.g += g; e.b += bl; b.set(k, e);
+  }
+  const L = [...b.values()].map(e => { const c = [e.r / e.n, e.g / e.n, e.b / e.n], mx = Math.max(...c), mn = Math.min(...c); return { c, n: e.n, sat: mx ? (mx - mn) / mx : 0, l: lum(c) }; });
+  if (!L.length) return T_DEF;
+  const total = L.reduce((s, x) => s + x.n, 0);
+  const oscuros = L.filter(x => x.l < .2).sort((x, y) => y.n - x.n);
+  const pri = oscuros.length && oscuros[0].n > total * .03 ? oscuros[0].c : darkTo(L.sort((x, y) => y.n - x.n)[0].c, 7);
+  const hue = c => { const [r, g, bl] = c.map(v => v / 255), mx = Math.max(r, g, bl), mn = Math.min(r, g, bl), dd = mx - mn; if (!dd) return 0; let h = mx === r ? ((g - bl) / dd) % 6 : mx === g ? (bl - r) / dd + 2 : (r - g) / dd + 4; return (h * 60 + 360) % 360; };
+  const hp = hue(pri), satP = (Math.max(...pri) - Math.min(...pri)) / (Math.max(...pri) || 1);
+  const viv = L.filter(x => x.sat > .3 && x.l > .05 && x.l < .75 && x.n > total * .005 && (satP < .2 || Math.min(Math.abs(hue(x.c) - hp), 360 - Math.abs(hue(x.c) - hp)) > 25)).sort((x, y) => (y.n * y.sat * Math.sqrt(y.l + .02)) - (x.n * x.sat * Math.sqrt(x.l + .02)));
+  const acc = viv.length ? viv[0].c : mix(pri, [255, 255, 255], .45);
+  return { pri: rgb2(pri), acc: rgb2(acc) };
+}
+
 /* ===== Configuración de la empresa ===== */
 let logoNuevo;
 const xlsxDown = async (name, aoa) => { await loadXLSX(); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'Plantilla'); const data = new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' })); await downloads.save({ filename: name, data: new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }) }); };
@@ -715,11 +757,13 @@ document.addEventListener('click', async e => {
   if (b.id === 'cfPreT') xlsxDown('PLANTILLA_PRECIOS_CP.xlsx', [['CP', 'Precio'], [23001, 1], [23002, 1.1]]);
   if (b.id === 'cfUsers') $('#ubUsers').click();
   if (b.id === 'cfLogoDel') { logoNuevo = ''; $('#cfLogoPrev').hidden = true; }
+  if (b.id === 'cfTemaLogo') { const im = $('#bLogo'); if (im.hidden || !im.naturalWidth) { $('#cfMsg').textContent = 'Primero sube un logo.'; return; } const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); try { const T = coloresLogo(c); aplicarTema(T); $('#cfPri').value = THM.pri; $('#cfAcc').value = T.acc; $('#cfMsg').textContent = 'Colores sacados del logo. Pulsa "Guardar datos" para dejarlos.'; } catch (err) { $('#cfMsg').textContent = 'No se pudo leer el logo.'; } }
   if (b.id === 'cfSave') {
-    const f = { nombre: $('#cfNom').value.trim() || 'Mi empresa', etiqueta: $('#cfEtq').value.trim() }; if (logoNuevo !== undefined) f.logo = logoNuevo;
+    const f = { nombre: $('#cfNom').value.trim() || 'Mi empresa', etiqueta: $('#cfEtq').value.trim(), tema: { pri: $('#cfPri').value, acc: $('#cfAcc').value } }; if (logoNuevo !== undefined) f.logo = logoNuevo;
     try { await window.LOPS_empSave(f); logoNuevo = undefined; $('#cfMsg').textContent = 'Guardado ✓'; } catch (err) { $('#cfMsg').textContent = 'No se pudo guardar.'; }
   }
 });
+document.addEventListener('input', e => { if (e.target.id === 'cfPri' || e.target.id === 'cfAcc') aplicarTema({ pri: $('#cfPri').value, acc: $('#cfAcc').value }); });
 document.addEventListener('change', async e => {
   const t = e.target, msg = $('#cfImpMsg'); if (!['cfLin', 'cfRep', 'cfPre', 'cfLogo'].includes(t.id)) return;
   const f = t.files[0]; t.value = ''; if (!f) return;
@@ -727,7 +771,10 @@ document.addEventListener('change', async e => {
     if (t.id === 'cfLogo') {
       const img = await createImageBitmap(f), h = 240, w = Math.round(img.width * h / img.height), c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
       logoNuevo = c.toDataURL('image/png'); if (logoNuevo.length > 400000) logoNuevo = c.toDataURL('image/jpeg', .85);
-      $('#cfLogoPrev').src = logoNuevo; $('#cfLogoPrev').hidden = false; $('#cfMsg').textContent = 'Pulsa "Guardar datos" para aplicar el logo.'; return;
+      const T = coloresLogo(c); aplicarTema(T); $('#cfPri').value = THM.pri; $('#cfAcc').value = T.acc;
+      $('#cfLogoPrev').src = logoNuevo; $('#cfLogoPrev').hidden = false;
+      try { await window.LOPS_empSave({ logo: logoNuevo, tema: T }); logoNuevo = undefined; $('#cfMsg').textContent = 'Logo guardado: la apariencia se ha adaptado a sus colores ✓'; } catch (err) { $('#cfMsg').textContent = 'No se pudo guardar el logo.'; }
+      return;
     }
     await loadXLSX(); const rows = await readRows(f), H = rows[0].map(c => String(c).trim().toLowerCase()), body = rows.slice(1);
     if (t.id === 'cfLin') {
@@ -975,22 +1022,22 @@ async function makeImage(tot) {
   const g = cv.getContext('2d');
   const rr = (x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
   g.fillStyle = '#f4f6f9'; g.fillRect(0, 0, W, H);
-  g.fillStyle = '#343a40'; g.fillRect(0, 0, W, 140); g.fillStyle = '#b8963e'; g.fillRect(0, 140, W, 5);
+  g.fillStyle = THM.pri; g.fillRect(0, 0, W, 140); g.fillStyle = THM.acc; g.fillRect(0, 140, W, 5);
   try { if (LOGO.src && !LOGO.complete) await new Promise(r => { LOGO.onload = LOGO.onerror = r; }); if (LOGO.naturalWidth) { const lh = 112, lw = LOGO.naturalWidth * lh / LOGO.naturalHeight; g.fillStyle = '#fff'; rr(W - M - lw - 16, 14, lw + 16, lh, 12); g.fill(); g.drawImage(LOGO, W - M - lw - 8, 14, lw, lh); } } catch (e) {}
   g.fillStyle = '#fff'; g.font = `700 50px ${CF}`; g.fillText(tot ? 'Totales · ' + $('#kDia').textContent.replace(/^Previsión para (el )?/, '') : $('#kDia').textContent, M, 88);
   g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.7)'; g.font = `600 24px ${BF}`; g.fillText(ETQ, W - M - (LOGO.naturalWidth ? LOGO.naturalWidth * 112 / LOGO.naturalHeight + 36 : 0), 86); g.textAlign = 'left';
   cards.forEach((c, i) => {
     const [x, y] = pos[i], p = 20, R = x + CW - p;
     g.save(); rr(x, y, CW, c.h, 14); g.fillStyle = '#fff'; g.fill(); g.clip();
-    g.fillStyle = '#eef0f2'; g.fillRect(x, y, CW, HH);
+    g.fillStyle = THM.priT; g.fillRect(x, y, CW, HH);
     g.restore();
     g.strokeStyle = '#dfe5ed'; g.lineWidth = 1; rr(x + .5, y + .5, CW - 1, c.h - 1, 14); g.stroke();
-    g.fillStyle = '#343a40'; g.font = `700 36px ${CF}`; g.fillText(c.l.nombre, x + p, y + 44);
+    g.fillStyle = THM.pri; g.font = `700 36px ${CF}`; g.fillText(c.l.nombre, x + p, y + 44);
     g.fillStyle = '#5b6b80'; g.font = `500 19px ${BF}`; g.fillText((c.l.resp || '—') + ' · ' + c.l.cps.length + ' CP', x + p, y + 72);
     const ty = y + HH, cx = [x + p, R - 210, R - 110, R];
     g.textAlign = 'right';
     if (!tot) {
-      g.fillStyle = '#343a40'; g.font = `700 52px ${CF}`; g.fillText(fmt(c.a + c.n), R, y + 56);
+      g.fillStyle = THM.pri; g.font = `700 52px ${CF}`; g.fillText(fmt(c.a + c.n), R, y + 56);
       g.fillStyle = '#5b6b80'; g.font = `500 18px ${BF}`; g.textAlign = 'left'; g.fillText(`${fmt(c.a)} alm. + ${fmt(c.n)} llegan`, x + p, y + 98);
     }
     g.textAlign = 'left';
@@ -1006,7 +1053,7 @@ async function makeImage(tot) {
       g.font = `500 19px ${BF}`; g.fillStyle = '#122033'; g.fillText(cp, cx[0], ry + 25);
       g.textAlign = 'right';
       g.fillStyle = a ? '#122033' : '#9aa7b8'; g.fillText(a ? fmt(a) : '–', ca, ry + 25);
-      g.fillStyle = n ? '#a8822a' : '#9aa7b8'; g.font = `${n ? 600 : 500} 19px ${BF}`; g.fillText(n ? fmt(n) : '–', cn, ry + 25);
+      g.fillStyle = n ? THM.accT : '#9aa7b8'; g.font = `${n ? 600 : 500} 19px ${BF}`; g.fillText(n ? fmt(n) : '–', cn, ry + 25);
       if (!tot) { g.fillStyle = (a + n) ? '#122033' : '#9aa7b8'; g.font = `700 19px ${BF}`; g.fillText((a + n) ? fmt(a + n) : '–', cx[3], ry + 25); }
       g.textAlign = 'left';
     });
@@ -1070,7 +1117,7 @@ $('#xls').onclick = async () => {
 let PRIV = {};
 function blank() { return { fecha: hoy(), lineas: [], alm: {}, nue: {} }; }
 function setEmpresa(E) {
-  E = E || {}; ETQ = E.etiqueta || ''; $('#bName').textContent = E.nombre || ''; $('#bEtq').textContent = ETQ || 'Reparto'; document.title = E.nombre || 'Plataforma de reparto';
+  E = E || {}; const T = temaEmpresa(E); aplicarTema(T); if ($('#cfPri')) { $('#cfPri').value = THM.pri; $('#cfAcc').value = rgb2(hex2(T.acc)); } ETQ = E.etiqueta || ''; $('#bName').textContent = E.nombre || ''; $('#bEtq').textContent = ETQ || 'Reparto'; document.title = E.nombre || 'Plataforma de reparto';
   if (E.logo) { $('#bLogo').src = E.logo; $('#bLogo').hidden = false; LOGO.src = E.logo; } else { $('#bLogo').hidden = true; LOGO.removeAttribute('src'); }
   $('#cfNom').value = E.nombre || ''; $('#cfEtq').value = E.etiqueta || ''; $('#cfLogoPrev').hidden = !E.logo; if (E.logo) $('#cfLogoPrev').src = E.logo;
 }
@@ -1139,14 +1186,15 @@ $('#ubOut').onclick = () => signOut(auth);
 onAuthStateChanged(auth, async u => {
   cerrarEmpresa();
   ['#ub', '#ubEmp', '#ubEmps', '#uDlg', '#eDlg'].forEach(s => $(s).hidden = true);
-  if (!u) return gate('Entra para ver y editar los datos de tu empresa.', true, false);
+  if (!u) { L.setEmpresa({ nombre: 'Plataforma de reparto', logo: 'logo.png' }); return gate('Entra para ver y editar los datos de tu empresa.', true, false); }
   me = (u.email || '').toLowerCase(); isSA = false;
   gate('Comprobando acceso…', false, false);
   try { const s = await getDoc(SA_DOC); isSA = s.exists() && s.data().admin === me; } catch (e) { isSA = false; }
   let eid = null;
   if (isSA) {
     const lista = await empresas();
-    if (!lista.length) { gate('', false, false); $('#gate').hidden = true; $('#ub').hidden = false; $('#ubMail').textContent = me; $('#ubEmps').hidden = false; L.setEmpresa({ nombre: 'Sin empresas todavía' }); abrirEmpresas(); return; }
+    if (!lista.length) { try { const ex = await getDoc(doc(db, 'app', 'estado')); if (ex.exists()) { await migrarOPS(); return abrirEmpresa('ops-europe'); } } catch (e) {}
+      gate('', false, false); $('#gate').hidden = true; $('#ub').hidden = false; $('#ubMail').textContent = me; $('#ubEmps').hidden = false; L.setEmpresa({ nombre: 'Sin empresas todavía' }); abrirEmpresas(); return; }
     let last = null; try { last = localStorage.getItem('lops-empresa'); } catch (e) {}
     eid = lista.some(x => x.id === last) ? last : lista[0].id;
   } else {
@@ -1253,19 +1301,20 @@ $('#eAdd').onclick = async () => {
     const ok = `Empresa "${nom}" creada. ${adm} ya puede entrar${pw ? ' con su contraseña' : ' con Google'} como administrador.`; await abrirEmpresas(); msg.textContent = ok;
   } catch (e) { msg.textContent = 'No se pudo crear: ' + (e.code ? authMsg(e) : 'error'); }
 };
-$('#eMig').onclick = async () => {
-  const msg = $('#eMsg'); msg.textContent = 'Copiando datos actuales…';
-  try {
+async function migrarOPS() {
     const acc = (await getDoc(SA_DOC)).data() || {}, est = await getDoc(doc(db, 'app', 'estado')), prv = await getDoc(doc(db, 'app', 'privado'));
     const D = L.opsDefaults(), E = est.exists() ? est.data() : L.blank();
     E.emp = Object.assign({}, D.emp, E.emp || {}); E.tarCP = Object.assign({}, D.tar, (E.fact && E.fact.tar) || {}, E.tarCP || {}); if (E.x2) delete E.x2.ing;
-    await setDoc(EMPD('ops-europe'), { nombre: 'OPS Europe Logistics, SL', etiqueta: 'CAINIAO - OPS', admin: me, editores: acc.editores || [], logo: 'logo.png', creada: Date.now() });
+    await setDoc(EMPD('ops-europe'), { nombre: 'OPS Europe Logistics, SL', etiqueta: 'CAINIAO - OPS', admin: me, editores: acc.editores || [], logo: 'logo.png', tema: { pri: '#343a40', acc: '#b8963e' }, creada: Date.now() });
     await setDoc(MIEM(me), { eid: 'ops-europe', rol: 'admin' });
     for (const m of acc.editores || []) await setDoc(MIEM(m), { eid: 'ops-europe', rol: 'editor' });
     await setDoc(DAT('ops-europe', 'estado'), clean(E));
     if (prv.exists()) await setDoc(DAT('ops-europe', 'privado'), prv.data());
-    msg.textContent = 'Hecho: OPS Europe Logistics, SL creada con tus datos, usuarios y rentabilidad.'; $('#eDlg').hidden = true; abrirEmpresa('ops-europe');
-  } catch (e) { msg.textContent = 'No se pudo copiar (' + (e.code || 'error') + ').'; }
+}
+$('#eMig').onclick = async () => {
+  const msg = $('#eMsg'); msg.textContent = 'Copiando datos actuales…';
+  try { await migrarOPS(); msg.textContent = 'Hecho: OPS Europe Logistics, SL creada con tus datos, usuarios y rentabilidad.'; $('#eDlg').hidden = true; abrirEmpresa('ops-europe'); }
+  catch (e) { msg.textContent = 'No se pudo copiar (' + (e.code || 'error') + ').'; }
 };
 
 /* --- Quién está conectado (por empresa) --- */
