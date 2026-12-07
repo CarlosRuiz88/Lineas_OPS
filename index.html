@@ -120,7 +120,7 @@ td.nn{color:var(--org);font-weight:600}
     <div class="date">Hoy, <b id="fecha"></b></div>
   </div>
   <div class="ub" id="ub" hidden><span id="ubMail"></span><span id="ubSync"></span><button id="ubUsers" hidden>Usuarios</button><button id="ubOut">Salir</button></div>
-<div class="tabs"><button class="on" data-tab="prev">Previsión</button><button data-tab="fact">Facturación</button><button data-tab="pay">Pagos</button><button data-tab="rent">Rentabilidad</button></div></div></header>
+<div class="tabs"><button class="on" data-tab="prev">Previsión</button><button data-tab="fact">Facturación</button><button data-tab="pay">Pagos</button><button data-tab="rent" id="tabRent" hidden>Rentabilidad</button></div></div></header>
 
 <main class="band" style="padding-top:0"><div class="wrap"><div id="secPrev">
   <section class="panel">
@@ -544,7 +544,7 @@ document.addEventListener('change', async e => {
   if (t.id === 'x2File') {
     const f = t.files[0]; t.value = ''; if (!f) return;
     const msg = $('#x2Msg'); msg.className = 'msg'; msg.textContent = 'Leyendo la liquidación…';
-    try { const r = await x2Read(f); S.x2 = { rows: r.rows, n: r.n, src: f.name, ing: r.ing }; msg.textContent = `${f.name}: ${fmt(r.rows.filter(x => x.k !== 'rec').length)} pesados y ${fmt(r.rows.filter(x => x.k === 'rec').length)} recogidas.`; change(); }
+    try { const r = await x2Read(f); S.x2 = { rows: r.rows, n: r.n, src: f.name }; PRIV = Object.assign({}, PRIV, { ing: r.ing, src: f.name }); if (window.LOPS_privPush) window.LOPS_privPush(); msg.textContent = `${f.name}: ${fmt(r.rows.filter(x => x.k !== 'rec').length)} pesados y ${fmt(r.rows.filter(x => x.k === 'rec').length)} recogidas.`; change(); }
     catch (err) { msg.className = 'msg err'; msg.textContent = 'No pude leer el archivo. Debe tener la columna "Peso (g)".'; }
   }
   else if (t.dataset.x2t) { const v = parseFloat(t.value.replace(',', '.')); S.x2tar = Object.assign({}, S.x2tar || {}, { [t.dataset.x2t]: isNaN(v) ? X2DEF[t.dataset.x2t] : v }); $('#x2Tar').dataset.done = ''; change(); }
@@ -583,7 +583,7 @@ function rentRender() {
   const B = $('#rnBody'); if (!B) return;
   const cb = $('#ivaPago'); if (cb) cb.checked = ivaF() > 1;
   if ($('#tcInfo') && !$('#tcInfo').textContent) $('#tcInfo').textContent = `${Object.keys(tarCP()).length} CP con precio`;
-  const X = S.x2, I = X && X.ing;
+  const X = S.x2, I = PRIV.ing || (X && X.ing);
   if (!I) { B.innerHTML = `<p class="msg" style="margin-top:20px">${X ? 'Vuelve a subir la liquidación de Finanzas en Facturación para calcular los ingresos.' : 'Importa en Facturación el Excel de entregas (LDS) y la liquidación de Finanzas para ver la rentabilidad.'}</p>`; return; }
   const { F, list, tar } = fxReps(), IV = ivaF(), E = x2Emp();
   const pago = list.reduce((s, r) => s + r.tot, 0), paq = F ? list.reduce((s, r) => s + r.O + r.P, 0) : I.n;
@@ -934,7 +934,8 @@ $('#xls').onclick = async () => {
   finally { b.disabled = false; }
 };
 
-window.LOPS = { get: () => S, set: v => { S = v; try { localStorage.setItem(LSK, JSON.stringify(S)); } catch (e) {} render(); } };
+let PRIV = {};
+window.LOPS = { getPriv: () => PRIV, setPriv: v => { PRIV = v || {}; render(); }, get: () => S, set: v => { S = v; try { localStorage.setItem(LSK, JSON.stringify(S)); } catch (e) {} render(); } };
 setTimeout(() => { if ($('#gMsg').textContent === 'Conectando…') $('#gMsg').textContent = 'No se pudo conectar con la base de datos. Revisa la conexión y recarga la página.'; }, 12000);
 render();
 downloads = { save: async ({ filename, data }) => { const u = URL.createObjectURL(data), l = document.createElement('a'); l.href = u; l.download = filename; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); } };
@@ -954,11 +955,11 @@ const app = initializeApp({
   messagingSenderId: '482588632067',
   appId: '1:482588632067:web:eedbfd17a1ab750adb1a36'
 });
-const LOGIN = false; // true = exigir inicio de sesión con Google y lista de usuarios
+const LOGIN = true; // true = exigir inicio de sesión con Google y lista de usuarios
 const auth = getAuth(app), db = getFirestore(app);
 const $ = s => document.querySelector(s);
-const ACC = doc(db, 'app', 'acceso'), EST = doc(db, 'app', 'estado');
-let unsubE = null, unsubA = null, timer = null, acc = null, me = '';
+const ACC = doc(db, 'app', 'acceso'), EST = doc(db, 'app', 'estado'), PRV = doc(db, 'app', 'privado');
+let unsubP = null, unsubE = null, unsubA = null, timer = null, acc = null, me = '';
 const gate = (msg, showIn, showOut) => { $('#gate').hidden = false; $('#gMsg').textContent = msg; $('#gIn').hidden = !showIn; $('#gOut').hidden = !showOut; };
 const sync = t => { $('#ubSync').textContent = t ? '· ' + t : ''; };
 const clean = o => JSON.parse(JSON.stringify(o));
@@ -977,8 +978,8 @@ $('#ubOut').onclick = () => signOut(auth);
 
 if (!LOGIN) { me = 'Acceso público'; acc = { admin: '' }; gate('Cargando datos…', false, false); $('#ubOut').hidden = true; start(); }
 else onAuthStateChanged(auth, async u => {
-  if (unsubE) { unsubE(); unsubE = null; } if (unsubA) { unsubA(); unsubA = null; }
-  window.LOPS_push = null; $('#ub').hidden = true; $('#uDlg').hidden = true;
+  if (unsubE) { unsubE(); unsubE = null; } if (unsubA) { unsubA(); unsubA = null; } if (unsubP) { unsubP(); unsubP = null; }
+  window.LOPS_push = null; window.LOPS_privPush = null; window.LOPS.setPriv({}); $('#ub').hidden = true; $('#uDlg').hidden = true; $('#tabRent').hidden = true; if ($('#tabRent').classList.contains('on')) document.querySelector('[data-tab=prev]').click();
   if (!u) return gate('Entra con tu cuenta de Google para ver y editar las líneas.', true, false);
   me = (u.email || '').toLowerCase();
   gate('Comprobando acceso…', false, false);
@@ -991,21 +992,32 @@ else onAuthStateChanged(auth, async u => {
 });
 
 function start() {
-  $('#ubMail').textContent = me; $('#ub').hidden = false; $('#ubUsers').hidden = acc.admin !== me;
+  const isA = LOGIN && acc.admin === me;
+  $('#ubMail').textContent = me; $('#ub').hidden = false; $('#ubUsers').hidden = !isA; $('#tabRent').hidden = !isA;
   unsubA = onSnapshot(ACC, s => { if (s.exists()) { acc = s.data(); users(); } }, () => {});
   let first = true;
   unsubE = onSnapshot(EST, snap => {
     if (snap.metadata.hasPendingWrites) return;
     if (snap.exists()) window.LOPS.set(snap.data());
     else if (first) push(true);
-    if (first) { first = false; $('#gate').hidden = true; sync('Sincronizado'); }
+    if (first) { first = false; $('#gate').hidden = true; sync('Sincronizado'); if (isA) privStart(); }
   }, () => gate(LOGIN ? '' : 'No se pudo cargar la base de datos. Recarga la página.', false, false) || (LOGIN && noAccess()));
   window.LOPS_push = () => push(false);
 }
+function privStart() {
+  window.LOPS_privPush = () => setDoc(PRV, clean(window.LOPS.getPriv())).catch(() => sync('No se pudo guardar la rentabilidad'));
+  let firstP = true;
+  unsubP = onSnapshot(PRV, s => {
+    if (s.metadata.hasPendingWrites) return;
+    const legacy = window.LOPS.get().x2 && window.LOPS.get().x2.ing;
+    if (s.exists()) window.LOPS.setPriv(s.data());
+    if (firstP) { firstP = false; if (legacy) { if (!s.exists() || !s.data().ing) { window.LOPS.setPriv({ ing: legacy }); window.LOPS_privPush(); } push(true); } }
+  }, () => {});
+}
 function push(now) {
   clearTimeout(timer); sync('Guardando…');
-  const go = () => setDoc(EST, clean(window.LOPS.get())).then(() => sync('Guardado')).catch(e => sync(e && e.code === 'permission-denied' ? 'Sin permiso para guardar' : 'Sin conexión, reintenta'));
-  if (now) go(); else timer = setTimeout(go, 700);
+  const go = () => { const s = clean(window.LOPS.get()); if (s.x2) delete s.x2.ing; return setDoc(EST, s); }; const go2 = () => go().then(() => sync('Guardado')).catch(e => sync(e && e.code === 'permission-denied' ? 'Sin permiso para guardar' : 'Sin conexión, reintenta'));
+  if (now) go2(); else timer = setTimeout(go2, 700);
 }
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

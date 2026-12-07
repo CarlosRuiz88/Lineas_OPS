@@ -1,11 +1,32 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Acceso público: cualquiera con el enlace puede ver y editar los datos de la app.
+    function mail() { return request.auth.token.email.lower(); }
+    function accesoPath() { return /databases/$(database)/documents/app/acceso; }
+    function acceso() { return get(accesoPath()).data; }
+    function esAdmin() { return request.auth != null && request.auth.token.email_verified == true && mail() == acceso().admin; }
+    function autorizado() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && (mail() == acceso().admin || mail() in acceso().editores);
+    }
+    // Quién tiene acceso: el primero que entra queda como administrador
+    match /app/acceso {
+      allow read: if request.auth != null && (!exists(accesoPath()) || autorizado());
+      allow create: if request.auth != null && request.auth.token.email_verified == true
+        && !exists(accesoPath())
+        && request.resource.data.admin == mail()
+        && request.resource.data.editores == [];
+      allow update: if exists(accesoPath()) && esAdmin()
+        && request.resource.data.admin == resource.data.admin
+        && request.resource.data.editores is list;
+    }
+    // Datos compartidos (previsión, facturación, pagos): administrador y editores
     match /app/estado {
-      allow read: if true;
-      allow write: if request.resource.data.lineas is list
-        && request.resource.size() < 500000;
+      allow read, write: if exists(accesoPath()) && autorizado();
+    }
+    // Rentabilidad (ingresos): solo el administrador
+    match /app/privado {
+      allow read, write: if exists(accesoPath()) && esAdmin();
     }
   }
 }
