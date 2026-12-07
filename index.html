@@ -592,6 +592,19 @@ document.addEventListener('change', async e => {
     } catch (err) { $('#tcInfo').textContent = 'no se pudo leer (necesita columnas CP y Precio)'; }
   }
 });
+function savePriv() { if (window.LOPS_privPush) window.LOPS_privPush(); render(); }
+document.addEventListener('change', e => {
+  const t = e.target; if (t.dataset.pf === undefined) return;
+  const P = (PRIV.personal || []).slice(), i = +t.dataset.pi, v = t.value.trim();
+  P[i] = Object.assign({}, P[i], { [t.dataset.pf]: t.dataset.pf === 'c' ? (parseFloat(v.replace(/\./g, '').replace(',', '.')) || 0) : v });
+  PRIV = Object.assign({}, PRIV, { personal: P }); savePriv();
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'pAdd') { const n = $('#pNew').value.trim(), c = parseFloat($('#pCos').value.trim().replace(/\./g, '').replace(',', '.')); if (!n || isNaN(c)) { $('#pNew').focus(); return; } PRIV = Object.assign({}, PRIV, { personal: [...(PRIV.personal || []), { n, p: $('#pPue').value.trim(), c }] }); savePriv(); }
+  else if (b.dataset.prm !== undefined) { const P = (PRIV.personal || []).slice(); P.splice(+b.dataset.prm, 1); PRIV = Object.assign({}, PRIV, { personal: P }); savePriv(); }
+});
+
 function rentRender() {
   const B = $('#rnBody'); if (!B) return;
   const cb = $('#ivaPago'); if (cb) cb.checked = ivaF() > 1;
@@ -600,8 +613,9 @@ function rentRender() {
   if (!I) { B.innerHTML = `<p class="msg" style="margin-top:20px">${X ? 'Vuelve a subir la liquidación de Finanzas en Facturación para calcular los ingresos.' : 'Importa en Facturación el Excel de entregas (LDS) y la liquidación de Finanzas para ver la rentabilidad.'}</p>`; return; }
   const { F, list, tar } = fxReps(), IV = ivaF(), E = x2Emp();
   const pago = list.reduce((s, r) => s + r.tot, 0), paq = F ? list.reduce((s, r) => s + r.O + r.P, 0) : I.n;
-  const bruto = I.t - pago, neto = bruto + I.pen + I.otros;
-  const sI = I.t / 1.21, sPago = pago / IV, sBruto = sI - sPago, sNeto = sBruto + I.pen + I.otros / 1.21;
+  const PER = PRIV.personal || [], cPer = PER.reduce((s, p) => s + (+p.c || 0), 0);
+  const bruto = I.t - pago, neto = bruto + I.pen + I.otros - cPer;
+  const sI = I.t / 1.21, sPago = pago / IV, sBruto = sI - sPago, sNeto = sBruto + I.pen + I.otros / 1.21 - cPer;
   const m = (v, n) => n ? eur(v / n) : '–', col = v => v < 0 ? 'color:var(--org)' : '';
   // por repartidor
   const ingRep = {}; Object.entries(I.rep).forEach(([id, a]) => { const nm = E[id] || (id === '-' ? 'Sin ID de empleado' : 'ID ' + id), k = nk(nm); ingRep[k] = ingRep[k] || { i: 0, n: 0 }; ingRep[k].i += a.i; ingRep[k].n += a.n; });
@@ -619,7 +633,14 @@ function rentRender() {
   <tr class="stt"><td>BENEFICIO BRUTO</td><td>${eur(bruto)}</td><td>${eur(sBruto)}</td><td>${m(bruto, paq)}</td></tr>
   <tr><td>Penalizaciones (${fmt(I.np)})</td><td class="nn">${eur(I.pen)}</td><td class="nn">${eur(I.pen)}</td><td>${m(I.pen, paq)}</td></tr>
   <tr><td>Otros cargos (uso de app, etc.)</td><td class="nn">${eur(I.otros)}</td><td class="nn">${eur(I.otros / 1.21)}</td><td>${m(I.otros, paq)}</td></tr>
+  <tr><td>Coste de personal (${fmt(PER.length)})</td><td class="nn">${eur(-cPer)}</td><td class="nn">${eur(-cPer)}</td><td>${m(-cPer, paq)}</td></tr>
   <tr class="tot"><td>BENEFICIO NETO</td><td>${eur(neto)}</td><td>${eur(sNeto)}</td><td>${m(neto, paq)}</td></tr></tbody></table></div>
+  <div class="fxh"><h2>Coste de personal</h2></div>
+  <div class="fxw"><table><thead><tr><th>Trabajador</th><th>Puesto</th><th>Coste empresa / mes</th><th></th></tr></thead><tbody>
+  ${PER.map((p, i) => `<tr><td><input class="inp" style="width:100%" data-pi="${i}" data-pf="n" value="${esc(p.n)}"></td><td><input class="inp" style="width:100%" data-pi="${i}" data-pf="p" value="${esc(p.p || '')}"></td><td><input class="inp tin" style="width:8em" inputmode="decimal" data-pi="${i}" data-pf="c" value="${String(p.c ?? '').replace('.', ',')}"> €</td><td><button data-prm="${i}">Quitar</button></td></tr>`).join('')}
+  <tr><td><input class="inp" style="width:100%" id="pNew" placeholder="Nombre"></td><td><input class="inp" style="width:100%" id="pPue" placeholder="Puesto"></td><td><input class="inp tin" style="width:8em" inputmode="decimal" id="pCos" placeholder="0,00"> €</td><td><button class="pri" id="pAdd">Añadir</button></td></tr>
+  ${PER.length ? `<tr class="tot"><td>TOTAL</td><td></td><td>${eur(cPer)}</td><td></td></tr>` : ''}</tbody></table></div>
+  <p class="msg">Coste total para la empresa (total devengado + Seguridad Social a cargo de la empresa), punto 6 de la nómina. Solo lo ves tú; se descuenta en el beneficio neto.</p>
   <p class="msg">Pago a repartidores ${IV > 1 ? 'con IVA (21 %)' : 'sin IVA'}${F && !(+F.tp) && list.some(r => r.P) ? ' · <b>Falta la tarifa PUDO</b> (ponla en el resumen de un repartidor en Facturación): ahora las PUDO 2ª+ cuentan a 0 €' : ''}${!F ? ' · Falta el Excel de entregas (LDS) en Facturación: el pago a repartidores sale a 0' : ''}. Las penalizaciones no llevan IVA.</p>
   <div class="fxh"><h2>Por repartidor</h2></div>
   <div class="fxw"><table><thead><tr><th>Repartidor</th><th>Paquetes</th><th>Ingresos</th><th>Pago</th><th>Bruto</th><th>Bruto / paq.</th><th>Penaliz.</th><th>Neto</th><th>Neto / paq.</th></tr></thead><tbody>
