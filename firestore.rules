@@ -6,7 +6,8 @@ service cloud.firestore {
     function acceso() { return get(accesoPath()).data; }
     function esAdmin() { return request.auth != null && request.auth.token.email_verified == true && mail() == acceso().admin; }
     function autorizado() {
-      return request.auth != null && request.auth.token.email_verified == true
+      return request.auth != null
+        && (request.auth.token.email_verified == true || request.auth.token.firebase.sign_in_provider == 'password')
         && (mail() == acceso().admin || mail() in acceso().editores);
     }
     // Quién tiene acceso: el primero que entra queda como administrador

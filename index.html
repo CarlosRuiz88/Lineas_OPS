@@ -247,13 +247,22 @@ td.nn{color:var(--org);font-weight:600}
   <h2>Líneas OPS</h2><div class="msg">CAINIAO - OPS</div>
   <p id="gMsg">Conectando…</p>
   <button class="pri" id="gIn" hidden>Entrar con Google</button>
+  <form id="gPw" hidden style="display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px">
+    <div class="msg">O entra con correo y contraseña</div>
+    <input class="inp" id="gMail" type="email" autocomplete="username" placeholder="Correo electrónico">
+    <input class="inp" id="gPass" type="password" autocomplete="current-password" placeholder="Contraseña">
+    <button type="submit">Entrar</button>
+    <button type="button" class="lnk" id="gReset" style="align-self:flex-start">¿Has olvidado la contraseña?</button>
+  </form>
   <button id="gOut" hidden>Usar otra cuenta</button>
 </div></div>
 <div class="ov" id="uDlg" hidden><div class="dlg" role="dialog" aria-modal="true" aria-label="Usuarios con acceso">
   <h2 style="margin:0">Usuarios con acceso</h2>
   <div class="msg">Pueden ver y editar todo. Entran con su cuenta de Google.</div>
   <div id="uList"></div>
-  <div class="row"><input class="inp" id="uNew" type="email" placeholder="correo@gmail.com" style="flex:1"><button class="pri" id="uAdd">Añadir</button></div>
+  <div class="row"><input class="inp" id="uNew" type="email" placeholder="correo@ejemplo.com" style="flex:1"></div>
+  <div class="row"><input class="inp" id="uPass" type="text" autocomplete="off" placeholder="Contraseña (solo si no usa Google)" style="flex:1"><button class="pri" id="uAdd">Añadir</button></div>
+  <div class="msg">Con Google: escribe solo su correo de Gmail. Con otro correo: pon también una contraseña (mínimo 6 caracteres) y pásasela; podrá cambiarla con "¿Has olvidado la contraseña?".</div>
   <div class="msg" id="uMsg" aria-live="polite"></div>
   <div class="row"><button id="uX">Cerrar</button></div>
 </div></div>
@@ -945,22 +954,34 @@ $('#foot').textContent = 'Previsión = pedidos ya en almacén + pedidos que lleg
 </script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, arrayUnion, arrayRemove } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-const app = initializeApp({
+const CFG = {
   apiKey: 'AIzaSyA9DiAqMPaQovuihlpAUvEEQLSuDQBAWuI',
   authDomain: 'lineas-ops.firebaseapp.com',
   projectId: 'lineas-ops',
   storageBucket: 'lineas-ops.firebasestorage.app',
   messagingSenderId: '482588632067',
   appId: '1:482588632067:web:eedbfd17a1ab750adb1a36'
-});
+};
+const app = initializeApp(CFG);
 const LOGIN = true; // true = exigir inicio de sesión con Google y lista de usuarios
 const auth = getAuth(app), db = getFirestore(app);
 const $ = s => document.querySelector(s);
 const ACC = doc(db, 'app', 'acceso'), EST = doc(db, 'app', 'estado'), PRV = doc(db, 'app', 'privado');
 let unsubP = null, unsubE = null, unsubA = null, timer = null, acc = null, me = '';
-const gate = (msg, showIn, showOut) => { $('#gate').hidden = false; $('#gMsg').textContent = msg; $('#gIn').hidden = !showIn; $('#gOut').hidden = !showOut; };
+const gate = (msg, showIn, showOut) => { $('#gate').hidden = false; $('#gMsg').textContent = msg; $('#gIn').hidden = !showIn; $('#gPw').hidden = !showIn; $('#gOut').hidden = !showOut; };
+const AUTH_ES = { 'auth/invalid-credential': 'Correo o contraseña incorrectos.', 'auth/wrong-password': 'Contraseña incorrecta.', 'auth/user-not-found': 'No existe un usuario con ese correo.', 'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos.', 'auth/invalid-email': 'Correo no válido.', 'auth/email-already-in-use': 'Ese correo ya tiene usuario.', 'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.', 'auth/operation-not-allowed': 'El acceso con correo y contraseña no está activado en Firebase.' };
+const authMsg = e => AUTH_ES[e && e.code] || ('Error (' + ((e && e.code) || 'desconocido') + ').');
+$('#gPw').onsubmit = async e => {
+  e.preventDefault(); const m = $('#gMail').value.trim(), p = $('#gPass').value;
+  if (!m || !p) { $('#gMsg').textContent = 'Escribe tu correo y tu contraseña.'; return; }
+  try { $('#gMsg').textContent = 'Entrando…'; await signInWithEmailAndPassword(auth, m, p); } catch (err) { $('#gMsg').textContent = authMsg(err); }
+};
+$('#gReset').onclick = async () => {
+  const m = $('#gMail').value.trim(); if (!m) { $('#gMsg').textContent = 'Escribe tu correo arriba y vuelve a pulsar.'; return; }
+  try { await sendPasswordResetEmail(auth, m); $('#gMsg').textContent = 'Te hemos enviado un correo para crear una contraseña nueva. Revisa también el spam.'; } catch (err) { $('#gMsg').textContent = authMsg(err); }
+};
 const sync = t => { $('#ubSync').textContent = t ? '· ' + t : ''; };
 const clean = o => JSON.parse(JSON.stringify(o));
 const noAccess = () => gate(`La cuenta ${me} no tiene acceso. Pide al administrador que te añada en "Usuarios".`, false, true);
@@ -980,7 +1001,7 @@ if (!LOGIN) { me = 'Acceso público'; acc = { admin: '' }; gate('Cargando datos�
 else onAuthStateChanged(auth, async u => {
   if (unsubE) { unsubE(); unsubE = null; } if (unsubA) { unsubA(); unsubA = null; } if (unsubP) { unsubP(); unsubP = null; }
   window.LOPS_push = null; window.LOPS_privPush = null; window.LOPS.setPriv({}); $('#ub').hidden = true; $('#uDlg').hidden = true; $('#tabRent').hidden = true; if ($('#tabRent').classList.contains('on')) document.querySelector('[data-tab=prev]').click();
-  if (!u) return gate('Entra con tu cuenta de Google para ver y editar las líneas.', true, false);
+  if (!u) return gate('Entra para ver y editar las líneas.', true, false);
   me = (u.email || '').toLowerCase();
   gate('Comprobando acceso…', false, false);
   try {
@@ -1034,8 +1055,15 @@ $('#uDlg').onclick = e => { if (e.target.id === 'uDlg') $('#uDlg').hidden = true
 $('#uAdd').onclick = async () => {
   const m = $('#uNew').value.trim().toLowerCase(), msg = $('#uMsg');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) { msg.textContent = 'Escribe un correo válido.'; return; }
-  if (m === acc.admin || (acc.editores || []).includes(m)) { msg.textContent = 'Ese correo ya tiene acceso.'; return; }
-  try { await updateDoc(ACC, { editores: arrayUnion(m) }); $('#uNew').value = ''; msg.textContent = 'Añadido: ' + m; }
+  const pw = $('#uPass').value;
+  if (pw) {
+    if (pw.length < 6) { msg.textContent = 'La contraseña debe tener al menos 6 caracteres.'; return; }
+    msg.textContent = 'Creando usuario…';
+    try { const sec = initializeApp(CFG, 'alta-' + Date.now()), sa = getAuth(sec); await createUserWithEmailAndPassword(sa, m, pw); await signOut(sa); }
+    catch (e) { if (!e || e.code !== 'auth/email-already-in-use') { msg.textContent = 'No se pudo crear el usuario: ' + authMsg(e); return; } }
+  }
+  if (m === acc.admin || (acc.editores || []).includes(m)) { msg.textContent = pw ? 'Usuario creado; ese correo ya tenía acceso.' : 'Ese correo ya tiene acceso.'; return; }
+  try { await updateDoc(ACC, { editores: arrayUnion(m) }); $('#uNew').value = ''; $('#uPass').value = ''; msg.textContent = 'Añadido: ' + m + (pw ? ' (con contraseña)' : ' (con Google)'); }
   catch (e) { msg.textContent = 'No se pudo añadir (' + (e.code || 'error') + ').'; }
 };
 $('#uList').onclick = async e => {
