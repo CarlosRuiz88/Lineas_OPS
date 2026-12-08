@@ -2,8 +2,8 @@
 <html lang="es"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#141a26">
-<title>Routia · Gestión de reparto</title>
+<meta name="theme-color" content="#19202a">
+<title>Routia · Gestión logística</title>
 <link data-keep="" rel="icon" type="image/png" href="favicon.png">
 <link data-keep="" rel="apple-touch-icon" href="apple-touch-icon.png">
 <link data-keep="" rel="preconnect" href="https://fonts.googleapis.com">
@@ -124,7 +124,7 @@ td.nn{color:var(--org);font-weight:600}
 <body>
 <header class="band"><div class="wrap">
   <div class="top">
-    <div class="brand"><img class="logo" id="bLogo" src="routia-mark.png" alt="Logo de la empresa"><div><h1 id="bName">Routia</h1><div class="sub"><span id="bEtq">Gestión de reparto</span> · reparto por línea y responsable</div></div></div>
+    <div class="brand"><img class="logo" id="bLogo" src="routia-mark.png" alt="Logo de la empresa"><div><h1 id="bName">Routia</h1><div class="sub"><span id="bEtq">Gestión logística</span> · reparto por línea y responsable</div></div></div>
     <div class="date">Hoy, <b id="fecha"></b></div>
   </div>
   <div class="ub" id="ub" hidden><span class="on-list" id="ubOn"></span><span id="ubMail"></span><span id="ubSync"></span><select id="ubEmp" hidden aria-label="Empresa" style="min-height:34px;font-size:14px"></select><button id="ubEmps" hidden>Empresas</button><button id="ubUsers" hidden>Usuarios</button><button id="ubOut">Salir</button></div>
@@ -294,7 +294,7 @@ td.nn{color:var(--org);font-weight:600}
 </div></main>
 
 <div class="gate" id="gate"><div class="gbox">
-  <div style="background:#141a26;border-radius:12px;overflow:hidden;margin:-6px -6px 0"><img src="routia-logo.jpg" alt="Routia · Gestión de reparto" style="display:block;width:100%;height:auto"></div><h2 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Routia</h2><div class="msg" style="text-align:center">Previsión, facturación, pagos y rentabilidad de tu reparto</div>
+  <div style="background:#19202a;border-radius:12px;overflow:hidden;margin:-6px -6px 0"><img src="routia-logo.jpg" alt="Routia · Gestión logística" style="display:block;width:100%;height:auto"></div><h2 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Routia</h2><div style="text-align:center;font:700 15px Montserrat,Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#1db980">Gestión logística</div><div class="msg" style="text-align:center">Previsión, facturación, pagos y rentabilidad de tu reparto</div>
   <p id="gMsg">Conectando…</p>
   <button class="pri" id="gIn" hidden>Entrar con Google</button>
   <form id="gPw" hidden style="display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px">
@@ -704,7 +704,7 @@ function rentRender() {
 }
 
 /* ===== Apariencia por empresa (colores sacados del logo) ===== */
-const T_OPS = { pri: '#343a40', acc: '#b8963e' }, T_DEF = { pri: '#334155', acc: '#0f766e' }, T_ROUTIA = { pri: '#141a26', acc: '#1fd88a' };
+const T_OPS = { pri: '#343a40', acc: '#b8963e' }, T_DEF = { pri: '#334155', acc: '#0f766e' }, T_ROUTIA = { pri: '#19202a', acc: '#1db980' };
 let THM = {};
 const hex2 = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
 const rgb2 = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
@@ -1118,7 +1118,7 @@ $('#xls').onclick = async () => {
 let PRIV = {};
 function blank() { return { fecha: hoy(), lineas: [], alm: {}, nue: {} }; }
 function setEmpresa(E) {
-  E = E || {}; const T = temaEmpresa(E); aplicarTema(T); if ($('#cfPri')) { $('#cfPri').value = THM.pri; $('#cfAcc').value = rgb2(hex2(T.acc)); } ETQ = E.etiqueta || ''; $('#bName').textContent = E.nombre || ''; $('#bEtq').textContent = ETQ || 'Reparto'; document.title = E.plataforma ? 'Routia · Gestión de reparto' : (E.nombre ? E.nombre + ' · Routia' : 'Routia');
+  E = E || {}; const T = temaEmpresa(E); aplicarTema(T); if ($('#cfPri')) { $('#cfPri').value = THM.pri; $('#cfAcc').value = rgb2(hex2(T.acc)); } ETQ = E.etiqueta || ''; $('#bName').textContent = E.nombre || ''; $('#bEtq').textContent = ETQ || 'Reparto'; document.title = E.plataforma ? 'Routia · Gestión logística' : (E.nombre ? E.nombre + ' · Routia' : 'Routia');
   if (E.logo) { $('#bLogo').src = E.logo; $('#bLogo').hidden = false; LOGO.src = E.logo; } else { $('#bLogo').hidden = true; LOGO.removeAttribute('src'); }
   $('#cfNom').value = E.nombre || ''; $('#cfEtq').value = E.etiqueta || ''; $('#cfLogoPrev').hidden = !E.logo; if (E.logo) $('#cfLogoPrev').src = E.logo;
 }
@@ -1187,7 +1187,7 @@ $('#ubOut').onclick = () => signOut(auth);
 onAuthStateChanged(auth, async u => {
   cerrarEmpresa();
   ['#ub', '#ubEmp', '#ubEmps', '#uDlg', '#eDlg'].forEach(s => $(s).hidden = true);
-  if (!u) { L.setEmpresa({ nombre: 'Routia', etiqueta: 'Gestión de reparto', logo: 'routia-mark.png', plataforma: true }); return gate('Entra para ver y editar los datos de tu empresa.', true, false); }
+  if (!u) { L.setEmpresa({ nombre: 'Routia', etiqueta: 'Gestión logística', logo: 'routia-mark.png', plataforma: true }); return gate('Entra para ver y editar los datos de tu empresa.', true, false); }
   me = (u.email || '').toLowerCase(); isSA = false;
   gate('Comprobando acceso…', false, false);
   try { const s = await getDoc(SA_DOC); isSA = s.exists() && s.data().admin === me; } catch (e) { isSA = false; }
