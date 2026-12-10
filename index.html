@@ -417,6 +417,13 @@ function fxReps() {
   });
   return { F, list, tar, tp, o };
 }
+function fxCPs(F, tar, tp, o) {
+  const m = new Map(), ln = {}, g = cp => { let a = m.get(cp); if (!a) { a = { cp, O: 0, P: 0, p10: 0, p20: 0, rec: 0, i: 0 }; m.set(cp, a); } return a; };
+  (S.lineas || []).forEach(l => l.cps.forEach(c => { ln[c] = l.nombre; }));
+  (F ? F.rows : []).forEach(x => { const a = g(x.cp || '—'); a.O += o(x); a.P += x.p2; a.i += o(x) * (+tar[x.cp] || 0) + x.p2 * tp; });
+  const XT = x2Tar(); (S.x2 && S.x2.rows || []).forEach(x => { const a = g(x.cp || '—'); a[x.k]++; a.i += XT[x.k]; });
+  return [...m.values()].map(a => Object.assign(a, { ln: ln[a.cp] || '' })).sort((x, y) => x.cp.localeCompare(y.cp));
+}
 function fxRender() {
   const G = $('#fxGlobal'), RB = $('#fxRepBox'); if (!G) return;
   const { F, list, tar, tp, o } = fxReps();
@@ -429,6 +436,10 @@ function fxRender() {
   <div class="fxw"><table><thead><tr><th>Repartidor</th><th>Ordinarias</th><th>PUDO</th><th>10–20 kg</th><th>≥ 20 kg</th><th>Recogidas</th><th>Imp. entregas</th><th>Imp. peso y recog.</th><th>Total${ivaF() > 1 ? ' con IVA' : ''}</th></tr></thead><tbody>
   ${list.map(r => `<tr><td><button class="lnk" data-rep="${esc(r.name)}">${esc(r.name)}</button></td><td>${nm(r.O)}</td><td>${nm(r.P)}</td><td>${nm(r.p10)}</td><td>${nm(r.p20)}</td><td>${nm(r.rec)}</td><td>${em(r.iE)}</td><td>${em(r.iX)}</td><td class="pv">${em(r.tot)}</td></tr>`).join('')}
   <tr class="tot"><td>TOTAL</td><td>${fmt(T.O)}</td><td>${fmt(T.P)}</td><td>${fmt(T.p10)}</td><td>${fmt(T.p20)}</td><td>${fmt(T.rec)}</td><td>${em(T.iE)}</td><td>${em(T.iX)}</td><td>${em((T.iE + T.iX) * ivaF())}</td></tr></tbody></table></div>
+  ${(() => { const C = fxCPs(F, tar, tp, o), IV = ivaF(); return `<h3 style="margin:22px 0 8px">Por código postal <small class="msg">${C.length} CP</small></h3>
+  <div class="fxw"><table><thead><tr><th>CP</th><th>Línea</th><th>Ordinarias</th><th>PUDO</th><th>Total entregas</th><th>10–20 kg</th><th>≥ 20 kg</th><th>Recogidas</th><th>Importe${IV > 1 ? ' con IVA' : ''}</th></tr></thead><tbody>
+  ${C.map(c => `<tr><td>${esc(c.cp)}</td><td>${esc(c.ln) || '<span style="color:var(--mute)">sin línea</span>'}</td><td>${nm(c.O)}</td><td>${nm(c.P)}</td><td class="pv">${nm(c.O + c.P)}</td><td>${nm(c.p10)}</td><td>${nm(c.p20)}</td><td>${nm(c.rec)}</td><td>${em(c.i * IV)}</td></tr>`).join('')}
+  <tr class="tot"><td>TOTAL</td><td></td><td>${fmt(T.O)}</td><td>${fmt(T.P)}</td><td>${fmt(T.O + T.P)}</td><td>${fmt(T.p10)}</td><td>${fmt(T.p20)}</td><td>${fmt(T.rec)}</td><td>${em(C.reduce((s, c) => s + c.i, 0) * IV)}</td></tr></tbody></table></div>`; })()}
   ${F && !T.iE ? '<p class="msg">El importe de entregas sale a 0 hasta que pongas las tarifas por CP y la tarifa PUDO en el resumen de un repartidor (se comparten entre todos).</p>' : ''}`;
   if (!fxRep || !list.some(r => r.name === fxRep)) fxRep = list[0].name;
   const R = list.find(r => r.name === fxRep), ords = R.rows.filter(x => o(x) > 0), pus = R.rows.filter(x => x.p2 > 0);
@@ -492,6 +503,11 @@ async function fxExport() {
       const w0 = XLSX.utils.aoa_to_sheet(res); w0['!cols'] = [{ wch: 28 }, { wch: 14 }, { wch: 9 }, { wch: 18 }, { wch: 15 }, { wch: 10 }, { wch: 15 }];
       XLSX.utils.book_append_sheet(wb, w0, 'Entregas por CP'); used.add('entregas por cp');
     }
+    { const C = fxCPs(F, tar, F ? tpF(F) : 0, o), IV = ivaF(), cc = [['Código postal', 'Línea', 'Ordinarias', 'PUDO', 'Total entregas', 'Paq. 10-20 kg', 'Paq. >= 20 kg', 'Recogidas', 'Importe sin IVA (€)', 'Importe con IVA (€)']];
+      C.forEach(c => { const n = cc.length + 1; cc.push([c.cp, c.ln, c.O, c.P, { t: 'n', f: `C${n}+D${n}` }, c.p10, c.p20, c.rec, +c.i.toFixed(2), { t: 'n', f: `ROUND(I${n}*${IV},2)` }]); });
+      const e = cc.length; cc.push(['TOTAL', '', ...'CDEFGHIJ'.split('').map(k => ({ t: 'n', f: `SUM(${k}2:${k}${e})` }))]);
+      const wc = XLSX.utils.aoa_to_sheet(cc); wc['!cols'] = [{ wch: 13 }, { wch: 22 }, { wch: 11 }, { wch: 8 }, { wch: 14 }, { wch: 13 }, { wch: 13 }, { wch: 11 }, { wch: 18 }, { wch: 18 }];
+      XLSX.utils.book_append_sheet(wb, wc, 'Resumen por CP'); used.add('resumen por cp'); }
     if (S.x2) { x2Sheets(wb); ['resumen_peso_recogidas', 'detalle_pesados', 'detalle_recogidas'].forEach(n => used.add(n)); }
     list.forEach(R => {
       let nm = R.name.replace(/[\\\/?*\[\]:]/g, ' ').slice(0, 31) || 'Repartidor', i = 2;
